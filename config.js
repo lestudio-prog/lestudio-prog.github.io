@@ -7,7 +7,7 @@
 window.STUDIO_CONFIG = {
   // URL de ton Google Apps Script (elle finit par /exec). Voir GUIDE.md.
   // Vide = MODE DÉMO : données sur l'appareil, codes 1234 (adhérents) et 0000 (coach).
-  API_URL: "",
+  API_URL: "https://script.google.com/macros/s/AKfycbwlhU4ohIPtwxXnE8LPZUj6tvDF4Wbw3HdXBCK7Xsg_RhRTSY4yOP1l1PS0gtkpZwgn/exec",
 
   NOM_STUDIO: "Le Studio",
   SOUS_TITRE: "Social Club",
