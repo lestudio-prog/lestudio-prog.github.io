@@ -1,0 +1,6 @@
+# Réglages locaux de l'éditeur
+.claude/
+
+# Le script Google contient le guide coach (privé) : il ne doit pas être publié.
+# Sa version de référence est dans le projet Apps Script « Le Studio - API programmation ».
+google-sheet/
