@@ -15,8 +15,8 @@
   const DEMO = !String(CFG.API_URL || '').trim();
   const PROGS = (CFG.PROGRAMMES || [])
     .filter(p => p && /^[a-z0-9_-]{1,30}$/i.test(p.id))
-    .map(p => ({ id: p.id, nom: p.nom || p.id, types: Array.isArray(p.types) ? p.types.filter(Boolean) : [] }));
-  if (!PROGS.length) PROGS.push({ id: 'prog', nom: 'Programmation', types: [] });
+    .map(p => ({ id: p.id, nom: p.nom || p.id, court: p.court || String(p.nom || p.id).replace(/^Sp[ée]\s+/i, ''), types: Array.isArray(p.types) ? p.types.filter(Boolean) : [] }));
+  if (!PROGS.length) PROGS.push({ id: 'prog', nom: 'Programmation', court: 'Prog', types: [] });
   const NIVEAUX = (C.niveaux && C.niveaux.length) ? C.niveaux : [
     { id: 'n1', num: 1, nom: 'Niveau 1', sous: '', couleur: '#7FA142', texte: '' },
     { id: 'n2', num: 2, nom: 'Niveau 2', sous: '', couleur: '#EE7F2D', texte: '' },
@@ -74,7 +74,7 @@
   const F_LONG = new Intl.DateTimeFormat('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' });
   const F_SHORT = new Intl.DateTimeFormat('fr-FR', { weekday: 'short', day: 'numeric', month: 'short' });
   const F_DM = new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'short' });
-  const F_MONTH = new Intl.DateTimeFormat('fr-FR', { month: 'long' });
+  const F_MONTH = new Intl.DateTimeFormat('fr-FR', { month: 'short' });
   const DAY_LETTERS = ['L', 'M', 'M', 'J', 'V', 'S', 'D'];
   const DAY_SHORT = ['Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam', 'Dim'];
   const longDate = s => cap(F_LONG.format(parseISO(s)));
@@ -88,7 +88,7 @@
   }
   function weekRange(ws) {
     const s = parseISO(ws), e = addDays(s, 6);
-    if (s.getMonth() === e.getMonth()) return s.getDate() + ' – ' + e.getDate() + ' ' + F_MONTH.format(e);
+    if (s.getMonth() === e.getMonth()) return s.getDate() + '–' + e.getDate() + ' ' + F_MONTH.format(e);
     return F_DM.format(s) + ' – ' + F_DM.format(e);
   }
   function minutesOf(hr) {
@@ -134,12 +134,22 @@
     note: 'M4 4h16v16H4zM8 9h8M8 13h8M8 17h5',
     book: 'M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5v14zM4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5',
     star: 'M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z',
-    clip: 'M9 4h6v3H9zM7 5H5v16h14V5h-2M9 12h6M9 16h4'
+    clip: 'M9 4h6v3H9zM7 5H5v16h14V5h-2M9 12h6M9 16h4',
+    calendar: 'M3 5h18v16H3zM16 3v4M8 3v4M3 10h18',
+    list: 'M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01',
+    user: 'M20 21a8 8 0 1 0-16 0M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8z',
+    edit: 'M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z',
+    sliders: 'M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6',
+    cycle: 'M21 12a9 9 0 1 1-2.6-6.4M21 4v5h-5',
+    close: 'M18 6L6 18M6 6l12 12',
+    dots: 'M12 5.5v.01M12 12v.01M12 18.5v.01',
+    check: 'M20 6L9 17l-5-5',
+    target: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM12 12h.01'
   };
-  function icon(name) {
+  function icon(name, cls) {
     const NS = 'http://www.w3.org/2000/svg';
     const svg = document.createElementNS(NS, 'svg');
-    svg.setAttribute('viewBox', '0 0 24 24'); svg.setAttribute('class', 'icon'); svg.setAttribute('aria-hidden', 'true');
+    svg.setAttribute('viewBox', '0 0 24 24'); svg.setAttribute('class', 'icon' + (cls ? ' ' + cls : '')); svg.setAttribute('aria-hidden', 'true');
     const p = document.createElementNS(NS, 'path'); p.setAttribute('d', ICONS[name] || ''); svg.appendChild(p);
     return svg;
   }
@@ -309,15 +319,17 @@
     vue: store.get('vue') === 'semaine' ? 'semaine' : 'jour',
     ecran: 'prog', onglet: 'prog', apercu: false,
     weeks: {}, loading: false, syncing: false, error: null,
-    sel: null, draft: null, draftKey: null, dirty: false, saving: false,
-    notesDraft: null, notesKey: null, notesDirty: false, notesOpen: null, notesSaving: false,
+    sel: null, draft: null, draftKey: null, dirty: false, saving: false, justSaved: false,
+    notesDraft: null, notesKey: null, notesDirty: false, notesSaving: false, notesExpanded: false,
     pinsParDefaut: false, reglages: null, pinInputs: { a: '', c: '', c2: '' }, cycleInput: '',
     niveau: NIVEAUX.some(n => n.id === store.get('niveau')) ? store.get('niveau') : '',
     profil: savedProfil && HY && HY.profils.some(p => p.id === savedProfil.id) ? savedProfil : null,
-    profilOpen: false
+    sheet: null, sheetData: null
   };
   const login = { entry: '', error: '', busy: false, msg: '' };
   let loadSeq = 0;
+  let sheetAnim = false;
+  let savedTimer = null;
 
   function parseHash() {
     if (/^#\/guide$/.test(location.hash)) { S.ecran = 'guide'; return true; }
@@ -439,7 +451,7 @@
     try {
       const r = await API.call('connexion', { pin: login.entry });
       S.pin = login.entry; S.role = r.role; S.pinsParDefaut = !!r.pinsParDefaut;
-      S.weeks = {}; S.apercu = false; S.onglet = 'prog'; S.draftKey = null; S.notesKey = null; S.sel = null;
+      S.weeks = {}; S.apercu = false; S.onglet = 'prog'; S.draftKey = null; S.notesKey = null; S.sel = null; S.sheet = null;
       if (S.role === 'coach') S.ecran = 'prog';
       saveSession();
       login.entry = ''; login.msg = ''; login.busy = false;
@@ -453,7 +465,7 @@
     }
   }
   function logout(msg) {
-    S.role = null; S.pin = null; S.weeks = {}; S.dirty = false; S.notesDirty = false; S.draft = null; S.draftKey = null; S.reglages = null; S.sel = null;
+    S.role = null; S.pin = null; S.weeks = {}; S.dirty = false; S.notesDirty = false; S.draft = null; S.draftKey = null; S.reglages = null; S.sel = null; S.sheet = null; S.apercu = false;
     store.del('session'); store.clearCache(); forgetGuideCoach();
     login.msg = msg || ''; login.entry = ''; login.error = '';
     render();
@@ -470,7 +482,7 @@
     if (date === S.day) return;
     if (!confirmLeave()) return;
     const ws = mondayISO(date), changed = ws !== S.weekStart;
-    S.day = date; S.weekStart = ws; S.draftKey = null; S.sel = null;
+    S.day = date; S.weekStart = ws; S.draftKey = null; S.sel = null; S.notesExpanded = false;
     if (changed) S.notesKey = null;
     updateHash();
     if (changed) loadWeek(); else render();
@@ -481,35 +493,56 @@
     S.programme = id; S.draftKey = null; S.notesKey = null; S.sel = null;
     store.set('programme', id); updateHash(); render();
   }
-  function setVue(v) { S.vue = v; store.set('vue', v); render(); }
-  function setEcran(e) { S.ecran = e; updateHash(); render(); window.scrollTo({ top: 0 }); }
+  function goClient(ecran, vue) {
+    S.ecran = ecran;
+    if (vue) { S.vue = vue; store.set('vue', vue); }
+    S.sheet = null;
+    updateHash(); render(); window.scrollTo({ top: 0 });
+  }
+  function setVue(v) { goClient('prog', v); }
+  function setEcran(e) { goClient(e); }
+  function openSheet(name, data) { S.sheet = name; S.sheetData = data || null; sheetAnim = true; render(); }
+  function closeSheet() {
+    if (S.sheet === 'notes' && S.notesDirty && !window.confirm('Abandonner le mot du coach en cours ?')) return;
+    if (S.sheet === 'notes') { S.notesDirty = false; S.notesKey = null; }
+    S.sheet = null; S.sheetData = null; render();
+  }
 
   // ---------- Rendu ----------
   function render() {
     const app = document.getElementById('app');
     const a = document.activeElement;
     const focus = a && a.dataset && a.dataset.fid ? { fid: a.dataset.fid, s: a.selectionStart, e: a.selectionEnd } : null;
+    const sheetScroll = (app.querySelector('.sheet') || {}).scrollTop || 0;
     let view;
     if (!S.role) view = viewLogin();
     else if (S.role === 'coach' && !S.apercu) view = viewCoach();
     else view = viewClient();
     app.replaceChildren(view);
+    document.body.classList.toggle('has-sheet', !!(S.role && S.sheet));
+    const sh = app.querySelector('.sheet');
+    if (sh && !sheetAnim) sh.scrollTop = sheetScroll;
+    sheetAnim = false;
     if (focus) {
       const el = app.querySelector('[data-fid="' + (window.CSS && CSS.escape ? CSS.escape(focus.fid) : focus.fid) + '"]');
       if (el) { el.focus({ preventScroll: true }); try { if (focus.s != null) el.setSelectionRange(focus.s, focus.e); } catch (e) { /* ignore */ } }
     }
     app.querySelectorAll('textarea').forEach(autoGrow);
+    const sel = app.querySelector('.day.is-selected');
+    const strip = sel && sel.closest('.days');
+    if (strip && strip.scrollWidth > strip.clientWidth) sel.scrollIntoView({ block: 'nearest', inline: 'center' });
   }
   function autoGrow(t) { if (!t.offsetParent) return; t.style.height = 'auto'; t.style.height = (t.scrollHeight + 2) + 'px'; }
 
-  function wordmark(size) {
+  function wordmark(size, sub) {
     if (CFG.LOGO) return h('div', { class: 'brand brand-' + size }, h('img', { class: 'brand-logo', src: CFG.LOGO, alt: CFG.NOM_STUDIO }));
+    const s = sub || CFG.SOUS_TITRE;
     return h('div', { class: 'brand brand-' + size },
       h(size === 'xl' ? 'h1' : 'span', { class: 'brand-name' }, CFG.NOM_STUDIO),
-      CFG.SOUS_TITRE && h('span', { class: 'brand-sub' }, h('i'), CFG.SOUS_TITRE, h('i')));
+      s && h('span', { class: 'brand-sub' + (sub ? ' is-alt' : '') }, h('i'), s, h('i')));
   }
-  function levelPill(n, extra) {
-    return h('span', { class: 'lvl-pill', style: '--lvl:' + n.couleur }, h('i', { class: 'lvl-dot' }), 'N' + n.num + ' · ' + n.nom, extra);
+  function levelPill(n) {
+    return h('span', { class: 'lvl-pill', style: '--lvl:' + n.couleur }, h('i', { class: 'lvl-dot' }), 'N' + n.num + ' · ' + n.nom);
   }
   function formatContent(text) {
     const out = [];
@@ -548,71 +581,217 @@
   function pinKey(d) { return h('button', { class: 'pin-key', type: 'button', onclick: () => pressDigit(d) }, d); }
   function pressDigit(d) { if (login.busy || login.entry.length >= 8) return; login.entry += d; login.error = ''; render(); }
 
-  // ----- Éléments communs -----
+  // ----- En-tête, barre de dates, barre du bas -----
   function topbar() {
-    const coach = S.role === 'coach';
+    const coach = S.role === 'coach' && !S.apercu;
     const client = isClientView();
+    let right = null;
+    if (client && S.ecran === 'guide') right = h('span', { class: 'topbar-title' }, 'Le guide');
+    else if (coach && S.onglet === 'methode') right = h('span', { class: 'topbar-title' }, 'Méthode');
+    else if (coach && S.onglet === 'reglages') right = h('span', { class: 'topbar-title' }, 'Réglages');
+    else right = progSwitch();
     return h('header', { class: 'topbar' },
       h('div', { class: 'topbar-inner' },
-        h('button', { class: 'brand-btn', type: 'button', 'aria-label': 'Accueil', onclick: () => { if (client) setEcran('prog'); else { S.onglet = 'prog'; render(); } } }, wordmark('sm')),
-        h('div', { class: 'topbar-actions' },
-          client && h('button', { class: 'btn btn-ghost btn-sm' + (S.ecran === 'guide' ? ' is-active' : ''), type: 'button', 'aria-pressed': String(S.ecran === 'guide'), onclick: () => setEcran(S.ecran === 'guide' ? 'prog' : 'guide') }, icon('book'), 'Guide'),
-          coach && !S.apercu && h('span', { class: 'role-badge' }, 'Coach'),
-          coach && h('button', { class: 'icon-btn' + (S.apercu ? ' is-active' : ''), type: 'button', title: S.apercu ? 'Revenir au mode coach' : 'Voir comme un adhérent', 'aria-label': S.apercu ? 'Revenir au mode coach' : 'Voir comme un adhérent', 'aria-pressed': String(S.apercu), onclick: togglePreview }, icon('eye')),
-          h('button', { class: 'icon-btn', type: 'button', title: 'Se déconnecter', 'aria-label': 'Se déconnecter', onclick: () => { if (confirmLeave()) logout(); } }, icon('logout')))));
+        h('button', { class: 'brand-btn', type: 'button', 'aria-label': 'Accueil', onclick: () => { if (client) goClient('prog', 'jour'); else { S.onglet = 'prog'; S.sheet = null; render(); window.scrollTo({ top: 0 }); } } },
+          wordmark('sm', coach ? 'Espace coach' : null)),
+        right));
   }
-  function togglePreview() {
-    if (!S.apercu && !confirmLeave()) return;
-    S.apercu = !S.apercu; S.draftKey = null; S.notesKey = null; S.ecran = 'prog'; render();
-    window.scrollTo({ top: 0 });
+  function progSwitch() {
+    if (PROGS.length < 2) return h('span', { class: 'topbar-title' }, PROGS[0].court);
+    return h('div', { class: 'prog-switch', role: 'group', 'aria-label': 'Programme' },
+      PROGS.map(p => h('button', { type: 'button', 'aria-pressed': String(p.id === S.programme), title: p.nom, onclick: () => setProgramme(p.id) }, p.court)));
   }
-  function banner(kind, children) { return h('div', { class: 'banner banner-' + kind }, h('div', { class: 'banner-inner' }, children)); }
-  function demoBanner() { return banner('info', [h('span', null, 'Mode démo : les données restent sur cet appareil. Branche ton Google Sheet pour les partager (voir GUIDE.md).')]); }
-  function programmeTabs(small) {
-    if (PROGS.length < 2) return null;
-    return h('div', { class: 'seg' + (small ? ' seg-sm' : ''), role: 'group', 'aria-label': 'Programme' },
-      PROGS.map(p => h('button', { type: 'button', 'aria-pressed': String(p.id === S.programme), onclick: () => setProgramme(p.id) }, p.nom)));
-  }
-  function weekNav() {
-    const isCurrent = S.weekStart === mondayISO(todayISO());
-    return h('div', null,
-      h('div', { class: 'weeknav' },
-        h('button', { class: 'icon-btn', type: 'button', 'aria-label': 'Semaine précédente', onclick: () => shiftWeek(-1) }, icon('left')),
-        h('div', { class: 'weeknav-title' },
-          h('h2', null, 'Semaine ' + isoWeek(parseISO(S.weekStart)), S.syncing && !S.loading && h('span', { class: 'sync-dot', title: 'Mise à jour…' })),
-          h('p', null, weekRange(S.weekStart))),
-        h('button', { class: 'icon-btn', type: 'button', 'aria-label': 'Semaine suivante', onclick: () => shiftWeek(1) }, icon('right'))),
-      (!isCurrent || S.day !== todayISO()) && h('div', { class: 'today-row' }, h('button', { class: 'btn btn-ghost btn-sm', type: 'button', onclick: () => goDay(todayISO()) }, "Revenir à aujourd'hui")));
+  function datebar(coach) {
+    const today = todayISO();
+    const onToday = S.day === today;
+    return h('div', { class: 'datebar' },
+      h('div', { class: 'datebar-inner' },
+        h('div', { class: 'week-row' },
+          h('button', { class: 'week-arrow', type: 'button', 'aria-label': 'Semaine précédente', onclick: () => shiftWeek(-1) }, icon('left')),
+          h('div', { class: 'week-label' },
+            h('b', null, 'Semaine ' + isoWeek(parseISO(S.weekStart))),
+            h('span', null, weekRange(S.weekStart)),
+            S.syncing && !S.loading && h('i', { class: 'sync-dot', title: 'Mise à jour…' })),
+          !onToday && h('button', { class: 'today-btn', type: 'button', onclick: () => goDay(today) }, "Aujourd'hui"),
+          h('button', { class: 'week-arrow', type: 'button', 'aria-label': 'Semaine suivante', onclick: () => shiftWeek(1) }, icon('right'))),
+        dayStrip(coach)));
   }
   function dayStrip(coach) {
     const today = todayISO();
     return h('div', { class: 'days' }, range(0, 6).map(i => {
       const date = iso(addDays(parseISO(S.weekStart), i));
       const list = sessionsOf(S.programme, date, !coach);
-      const drafts = list.filter(s => s.publie === false).length;
       const reco = !coach && list.some(s => isReco(s, S.programme));
-      const cls = 'day' + (date === S.day && (coach || S.vue === 'jour') ? ' is-selected' : '') + (date === today ? ' is-today' : '');
+      const selected = date === S.day && (coach || S.vue === 'jour');
+      const cls = 'day' + (selected ? ' is-selected' : '') + (date === today ? ' is-today' : '') + (list.length ? ' has-session' : '');
       return h('button', {
         class: cls, type: 'button',
-        'aria-label': longDate(date) + (list.length ? ', ' + list.length + ' séance' + (list.length > 1 ? 's' : '') : ', pas de séance'),
+        'aria-label': longDate(date) + (list.length ? ', ' + list.length + ' séance' + (list.length > 1 ? 's' : '') : ', pas de séance') + (reco ? ', conseillée pour toi' : ''),
         'aria-current': date === S.day ? 'date' : null,
-        onclick: () => { if (!coach && S.vue === 'semaine') { S.vue = 'jour'; store.set('vue', 'jour'); if (date === S.day) return render(); } goDay(date); }
+        onclick: () => { if (!coach && S.vue === 'semaine') { S.vue = 'jour'; store.set('vue', 'jour'); if (date === S.day) { render(); return; } } goDay(date); window.scrollTo({ top: 0 }); }
       },
         h('span', { class: 'day-letter' }, DAY_LETTERS[i]),
         h('span', { class: 'day-num' }, String(parseISO(date).getDate())),
-        list.length > 0 && h('span', { class: 'day-dots' },
-          list.slice(0, 3).map(s => h('i', { class: 'day-dot' + (s.publie === false ? ' is-draft' : '') + (isReco(s, S.programme) && !coach ? ' is-reco' : '') }))),
-        reco && h('span', { class: 'sr-only' }, 'conseillée pour toi'),
-        coach && drafts > 0 && h('span', { class: 'sr-only' }, drafts + ' brouillon(s)'));
+        h('span', { class: 'day-dots' },
+          list.slice(0, 3).map(s => h('i', { class: 'day-dot' + (s.publie === false ? ' is-draft' : '') + (!coach && isReco(s, S.programme) ? ' is-reco' : '') }))));
     }));
   }
+  function bottomNav() {
+    let items;
+    if (isClientView()) {
+      items = [
+        { ic: 'calendar', label: 'Jour', on: S.ecran === 'prog' && S.vue === 'jour' && S.sheet !== 'profil', go: () => setVue('jour') },
+        { ic: 'list', label: 'Semaine', on: S.ecran === 'prog' && S.vue === 'semaine' && S.sheet !== 'profil', go: () => setVue('semaine') },
+        { ic: 'book', label: 'Guide', on: S.ecran === 'guide' && S.sheet !== 'profil', go: () => setEcran('guide') },
+        { ic: 'user', label: 'Profil', on: S.sheet === 'profil', go: () => (S.sheet === 'profil' ? closeSheet() : openSheet('profil')) }
+      ];
+    } else {
+      const tab = t => () => { if (S.onglet === t) return; if (S.onglet === 'prog' && !confirmLeave()) return; if (t === 'reglages') return openSettings(); S.onglet = t; S.sheet = null; render(); window.scrollTo({ top: 0 }); };
+      items = [
+        { ic: 'edit', label: 'Programmer', on: S.onglet === 'prog', go: tab('prog') },
+        CO && { ic: 'book', label: 'Méthode', on: S.onglet === 'methode', go: tab('methode') },
+        { ic: 'sliders', label: 'Réglages', on: S.onglet === 'reglages', go: tab('reglages') },
+        { ic: 'eye', label: 'Aperçu', on: false, go: togglePreview }
+      ].filter(Boolean);
+    }
+    return h('nav', { class: 'bottomnav', 'aria-label': 'Navigation principale' },
+      h('div', { class: 'bottomnav-inner', style: 'grid-template-columns:repeat(' + items.length + ',1fr)' },
+        items.map(it => h('button', { class: 'nav-item' + (it.on ? ' is-on' : ''), type: 'button', 'aria-current': it.on ? 'page' : null, onclick: it.go },
+          icon(it.ic), h('span', null, it.label)))));
+  }
+  function togglePreview() {
+    if (!S.apercu && !confirmLeave()) return;
+    S.apercu = !S.apercu; S.draftKey = null; S.notesKey = null; S.ecran = 'prog'; S.sheet = null; render();
+    window.scrollTo({ top: 0 });
+  }
+  function banner(kind, children) { return h('div', { class: 'banner banner-' + kind }, h('div', { class: 'banner-inner' }, children)); }
+  function demoBanner() { return banner('info', [h('span', null, 'Mode démo : données sur cet appareil uniquement.')]); }
   function skeleton() {
     return h('div', { class: 'skeleton', 'aria-label': 'Chargement' },
-      h('div', { class: 'sk', style: 'height:64px' }), h('div', { class: 'sk', style: 'height:150px' }), h('div', { class: 'sk', style: 'height:150px' }));
+      h('div', { class: 'sk', style: 'height:72px' }), h('div', { class: 'sk', style: 'height:160px' }), h('div', { class: 'sk', style: 'height:160px' }));
   }
   function errorBox() {
     return h('div', { class: 'error-box', role: 'alert' }, h('p', null, S.error || 'Erreur de chargement.'),
       h('button', { class: 'btn', type: 'button', onclick: () => loadWeek() }, 'Réessayer'));
+  }
+  function ctxChip(opts) {
+    return h('button', { class: 'ctx-chip' + (opts.cta ? ' is-cta' : ''), type: 'button', style: opts.style || null, onclick: opts.go },
+      opts.icon, h('span', null, opts.content), h('span', { class: 'ctx-chev' }, icon('chevron')));
+  }
+
+  // ----- Panneaux (bottom sheets) -----
+  function sheetView() {
+    if (!S.sheet) return null;
+    let title = '', body = null;
+    switch (S.sheet) {
+      case 'profil': title = 'Mon profil'; body = profilSheet(); break;
+      case 'cycle': title = HY ? HY.titre : 'Cycle'; body = cycleSheet(); break;
+      case 'frame': title = 'Cadre de la semaine'; body = frameSheet(); break;
+      case 'notes': title = 'Mot du coach'; body = notesSheet(); break;
+      case 'addBloc': title = 'Ajouter un bloc'; body = addBlocSheet(); break;
+      case 'blocMenu': title = 'Bloc ' + letter(S.sheetData ? S.sheetData.i : 0); body = blocMenuSheet(); break;
+      default: return null;
+    }
+    return h('div', { class: 'sheet-wrap' + (sheetAnim ? ' is-enter' : ''), onclick: e => { if (e.target === e.currentTarget) closeSheet(); } },
+      h('section', { class: 'sheet', role: 'dialog', 'aria-modal': 'true', 'aria-label': title },
+        h('div', { class: 'sheet-grab', 'aria-hidden': 'true' }),
+        h('header', { class: 'sheet-head' }, h('h2', null, title),
+          h('button', { class: 'icon-btn', type: 'button', 'aria-label': 'Fermer', onclick: closeSheet }, icon('close'))),
+        h('div', { class: 'sheet-body' }, body)));
+  }
+  function profilSheet() {
+    const isHy = !!HY;
+    const pa = planActuel();
+    return [
+      h('p', { class: 'field-label' }, 'Mon niveau'),
+      h('div', { class: 'opt-list', role: 'radiogroup', 'aria-label': 'Mon niveau' },
+        h('button', { class: 'opt' + (!S.niveau ? ' is-on' : ''), type: 'button', role: 'radio', 'aria-label': 'Tous les niveaux', 'aria-checked': String(!S.niveau), onclick: () => setNiveau('') },
+          h('i', { class: 'lvl-dot lvl-all' }), h('span', { class: 'opt-text' }, h('b', null, 'Tous les niveaux'), h('small', null, 'Voir les 3 variantes de chaque bloc')), S.niveau ? null : icon('check')),
+        NIVEAUX.map(n => h('button', { class: 'opt' + (S.niveau === n.id ? ' is-on' : ''), style: '--lvl:' + n.couleur, type: 'button', role: 'radio', 'aria-label': 'Niveau ' + n.num + ' ' + n.nom + (n.sous ? ', ' + n.sous : ''), 'aria-checked': String(S.niveau === n.id), onclick: () => setNiveau(n.id) },
+          h('i', { class: 'lvl-dot' }), h('span', { class: 'opt-text' }, h('b', null, 'N' + n.num + ' · ' + n.nom), h('small', null, n.sous)), S.niveau === n.id ? icon('check') : null))),
+      isHy && [
+        h('p', { class: 'field-label' }, 'Mon profil HYROX'),
+        h('div', { class: 'seg-opts', role: 'radiogroup', 'aria-label': 'Profil HYROX' }, HY.profils.map(p => h('button', { type: 'button', role: 'radio', 'aria-checked': String(!!(S.profil && S.profil.id === p.id)), onclick: () => setProfil(p.id) }, p.nom))),
+        pa && h('p', { class: 'hint' }, pa.profil.texte),
+        h('p', { class: 'field-label' }, 'Séances par semaine'),
+        h('div', { class: 'seg-opts', role: 'radiogroup', 'aria-label': 'Séances par semaine' }, ['2', '3', '4'].map(f => h('button', { type: 'button', role: 'radio', 'aria-checked': String(!!(S.profil && S.profil.freq === f)), onclick: () => setProfil(S.profil ? S.profil.id : HY.profils[HY.profils.length - 1].id, f) }, f === '4' ? '4 et +' : f))),
+        pa && pa.plan && h('div', { class: 'plan-box' }, icon('star'), h('div', null, h('b', null, 'Conseillé pour toi'), h('p', null, pa.plan.texte), HY.noteProfils && h('small', null, HY.noteProfils)))
+      ],
+      h('button', { class: 'btn btn-ghost btn-block', type: 'button', onclick: () => setEcran('guide') }, icon('book'), 'Comment choisir ? Voir le guide'),
+      S.apercu
+        ? h('button', { class: 'btn btn-block', type: 'button', onclick: togglePreview }, icon('eye'), 'Revenir au mode coach')
+        : h('button', { class: 'btn btn-danger btn-block', type: 'button', onclick: () => { if (window.confirm('Se déconnecter de ce téléphone ?')) logout(); } }, icon('logout'), 'Se déconnecter')
+    ];
+  }
+  function cycleSheet() {
+    const ci = cycleInfo(S.programme, S.weekStart);
+    if (!ci) return h('p', { class: 'hint' }, 'Le cycle n’est pas encore réglé par les coachs.');
+    if (ci.avant) return h('p', { class: 'g-text' }, 'Le prochain cycle de 12 semaines démarre le ' + longDate(ci.debut).toLowerCase() + '.');
+    const b = ci.bloc;
+    return [
+      h('div', { class: 'cycle-hero' },
+        h('div', { class: 'cycle-top' }, h('span', { class: 'eyebrow' }, 'Semaine ' + ci.n + ' sur 12' + (ci.cycle > 1 ? ' · cycle ' + ci.cycle : '')), h('span', { class: 'cycle-num' }, 'S' + ci.n, h('small', null, '/12'))),
+        cycleBar(ci),
+        h('p', { class: 'cycle-phase' }, h('strong', null, b.phase), ' · ', ci.label)),
+      h('dl', { class: 'g-list' },
+        h('dt', null, 'Objectif du bloc'), h('dd', null, b.objectif + ' : ' + b.approche.charAt(0).toLowerCase() + b.approche.slice(1)),
+        h('dt', null, 'Skills du bloc'), h('dd', null, h('b', null, b.skills), ' — ' + b.skillsTexte),
+        ci.cle && [h('dt', null, ci.cle.titre), h('dd', null, ci.cle.texte)]),
+      h('p', { class: 'hint' }, HY.rejoindre),
+      h('button', { class: 'btn btn-ghost btn-block', type: 'button', onclick: () => setEcran('guide') }, icon('book'), 'Tout comprendre sur le cycle')
+    ];
+  }
+  function frameSheet() {
+    const ci = cycleInfo(S.programme, S.weekStart);
+    if (!ci || ci.avant) return h('p', { class: 'hint' }, 'Aucun cycle en cours cette semaine.');
+    const b = ci.bloc;
+    const repere = ci.cle && ci.cle.coach ? ci.cle.coach : b.coach;
+    return [
+      h('div', { class: 'cycle-hero' },
+        h('div', { class: 'cycle-top' }, h('span', { class: 'eyebrow' }, 'Semaine ' + ci.n + ' sur 12'), h('span', { class: 'cycle-num' }, 'S' + ci.n, h('small', null, '/12'))),
+        cycleBar(ci),
+        h('p', { class: 'cycle-phase' }, h('strong', null, b.phase), ' · ', ci.label)),
+      h('dl', { class: 'g-list' },
+        repere && [h('dt', null, 'Objectif collectif'), h('dd', null, repere.objectif), h('dt', null, 'Vigilance'), h('dd', null, repere.vigilance)],
+        ci.cle && [h('dt', null, 'Bilan S' + ci.n), h('dd', null, ci.cle.bilan)],
+        h('dt', null, 'Skills du bloc'), h('dd', null, b.skills + ' — ' + b.skillsTexte)),
+      b.domaines && h('p', { class: 'field-label' }, 'Objectifs par domaine · ' + b.phase),
+      b.domaines && h('dl', { class: 'g-list' }, Object.keys(b.domaines).map(k => [h('dt', null, k), h('dd', null, b.domaines[k])])),
+      !b.coach && h('p', { class: 'hint' }, 'Les repères détaillés du guide coach se chargent…')
+    ];
+  }
+  function notesSheet() {
+    const key = S.programme + '|' + S.weekStart;
+    const saved = (week() && week().notes && week().notes[S.programme]) || '';
+    if (S.notesKey !== key) { S.notesKey = key; S.notesDraft = saved; S.notesDirty = false; }
+    const btn = h('button', { class: 'btn btn-primary', type: 'button', disabled: !S.notesDirty || S.notesSaving, onclick: () => saveNotes(true) }, S.notesSaving ? 'Enregistrement…' : 'Publier');
+    return [
+      h('p', { class: 'hint' }, 'Affiché en haut de la semaine ' + isoWeek(parseISO(S.weekStart)) + ' · ' + progName(S.programme) + '.'),
+      h('textarea', {
+        'data-fid': 'notes', rows: 5, maxlength: 2000, 'aria-label': 'Mot du coach de la semaine',
+        placeholder: 'Objectifs de la semaine, consignes, infos du studio…', value: S.notesDraft,
+        oninput: e => { S.notesDraft = e.target.value; S.notesDirty = S.notesDraft !== saved; btn.disabled = !S.notesDirty; autoGrow(e.target); }
+      }),
+      h('div', { class: 'row-end' },
+        saved && h('button', { class: 'btn btn-danger', type: 'button', disabled: S.notesSaving, onclick: () => { S.notesDraft = ''; S.notesDirty = true; saveNotes(true); } }, 'Retirer'),
+        btn)
+    ];
+  }
+  function addBlocSheet() {
+    return h('div', { class: 'type-grid' }, BLOCS.map(t => h('button', { class: 'type-btn', type: 'button', onclick: () => { S.sheet = null; addSection(t.id); } }, icon('plus'), t.label)));
+  }
+  function blocMenuSheet() {
+    const i = S.sheetData ? S.sheetData.i : 0;
+    const arr = S.draft ? S.draft.sections : [];
+    const sec = arr[i];
+    if (!sec) return h('p', { class: 'hint' }, 'Bloc introuvable.');
+    const act = (ic, label, fn, opts) => h('button', { class: 'action' + (opts && opts.danger ? ' is-danger' : ''), type: 'button', disabled: !!(opts && opts.disabled), onclick: () => { S.sheet = null; fn(); } }, icon(ic), label);
+    return h('div', { class: 'action-list' },
+      h('p', { class: 'hint' }, blocLabel(sec.type) + (sec.titre ? ' · ' + sec.titre : '')),
+      act('up', 'Monter', () => moveSection(i, -1), { disabled: i === 0 }),
+      act('down', 'Descendre', () => moveSection(i, 1), { disabled: i === arr.length - 1 }),
+      act('copy', 'Dupliquer ce bloc', () => duplicateSection(i)),
+      act('trash', 'Supprimer ce bloc', () => removeSection(i), { danger: true }));
   }
 
   // ----- Bandeau du cycle -----
@@ -620,81 +799,48 @@
     return h('div', { class: 'cycle-bar', 'aria-hidden': 'true' }, HY.blocs.map(b =>
       h('div', { class: 'cycle-grp' }, range(b.debut, b.fin).map(i => h('span', { class: 'cycle-cell' + (i < ci.n ? ' is-done' : '') + (i === ci.n ? ' is-now' : '') })))));
   }
-  function cycleCard(ci, coach) {
-    if (!ci) return null;
-    if (ci.avant) {
-      return h('section', { class: 'card cycle' },
-        h('p', { class: 'eyebrow' }, HY.titre),
-        h('p', { class: 'cycle-phase' }, 'Le prochain cycle de 12 semaines démarre le ' + longDate(ci.debut).toLowerCase() + '.'));
-    }
-    const b = ci.bloc;
-    return h('section', { class: 'card cycle', 'aria-label': 'Cycle HYROX : semaine ' + ci.n + ' sur 12' },
-      h('div', { class: 'cycle-top' },
-        h('span', { class: 'eyebrow' }, 'Cycle HYROX' + (ci.cycle > 1 ? ' · ' + pad(ci.cycle) : '')),
-        h('span', { class: 'cycle-num' }, 'S' + ci.n, h('small', null, ' / 12'))),
-      cycleBar(ci),
-      h('p', { class: 'cycle-phase' }, h('strong', null, b.phase), ' · ', ci.label),
-      h('p', { class: 'cycle-skills' }, h('span', null, 'Skills du bloc'), b.skills),
-      ci.cle && h('p', { class: 'cycle-note' }, ci.cle.titre + ' : ' + ci.cle.texte.charAt(0).toLowerCase() + ci.cle.texte.slice(1)),
-      !coach && h('button', { class: 'linklike cycle-more', type: 'button', onclick: () => setEcran('guide') }, 'Comprendre le cycle'));
-  }
-
-  // ----- Profil adhérent -----
-  function profileCard() {
-    const niv = NIVEAUX.find(n => n.id === S.niveau);
-    const isHy = HY && S.programme === HY.programme;
-    const pa = isHy ? planActuel() : null;
-    const head = h('button', { class: 'profil-head', type: 'button', 'aria-expanded': String(S.profilOpen), onclick: () => { S.profilOpen = !S.profilOpen; render(); } },
-      h('span', { class: 'eyebrow' }, 'Mon profil'),
-      h('span', { class: 'profil-sum' },
-        niv ? levelPill(niv) : h('span', { class: 'muted' }, 'Tous niveaux'),
-        isHy && (pa ? h('span', { class: 'profil-chip' }, pa.profil.nom + ' · ' + (pa.freq === '4' ? '4+' : pa.freq) + '/sem.') : h('span', { class: 'profil-cta' }, 'Personnaliser'))),
-      h('span', { class: 'chev' }, icon('chevron')));
-    const body = S.profilOpen && h('div', { class: 'profil-body' },
-      h('p', { class: 'field-label' }, 'Mon niveau'),
-      h('div', { class: 'chips' },
-        h('button', { class: 'chip' + (!S.niveau ? ' is-on' : ''), type: 'button', 'aria-pressed': String(!S.niveau), onclick: () => setNiveau('') }, 'Tous'),
-        NIVEAUX.map(n => h('button', { class: 'chip chip-lvl' + (S.niveau === n.id ? ' is-on' : ''), style: '--lvl:' + n.couleur, type: 'button', 'aria-pressed': String(S.niveau === n.id), onclick: () => setNiveau(n.id) },
-          h('i', { class: 'lvl-dot' }), n.nom, n.sous && h('small', null, n.sous)))),
-      isHy && [
-        h('p', { class: 'field-label' }, 'Mon profil HYROX'),
-        h('div', { class: 'chips' }, HY.profils.map(p => h('button', { class: 'chip' + (S.profil && S.profil.id === p.id ? ' is-on' : ''), type: 'button', 'aria-pressed': String(!!(S.profil && S.profil.id === p.id)), onclick: () => setProfil(p.id) }, p.nom))),
-        pa && h('p', { class: 'hint' }, pa.profil.texte),
-        h('p', { class: 'field-label' }, 'Séances par semaine'),
-        h('div', { class: 'chips' }, ['2', '3', '4'].map(f => h('button', { class: 'chip' + (S.profil && S.profil.freq === f ? ' is-on' : ''), type: 'button', 'aria-pressed': String(!!(S.profil && S.profil.freq === f)), onclick: () => setProfil(S.profil ? S.profil.id : HY.profils[2 % HY.profils.length].id, f) }, f === '4' ? '4 et +' : f)))
-      ],
-      h('button', { class: 'linklike', type: 'button', onclick: () => setEcran('guide') }, 'Comment choisir ? Voir le guide'));
-    return h('section', { class: 'card profil' + (S.profilOpen ? ' is-open' : '') }, head,
-      pa && pa.plan && h('p', { class: 'profil-plan' }, icon('star'), h('span', null, h('b', null, 'Conseillé pour toi : '), pa.plan.texte)),
-      pa && pa.plan && S.profilOpen && HY.noteProfils && h('p', { class: 'hint' }, HY.noteProfils),
-      body);
-  }
 
   // ----- Vue adhérent -----
   function viewClient() {
-    return h('div', { class: 'shell' },
+    const isProg = S.ecran !== 'guide';
+    return h('div', { class: 'shell has-nav' },
       topbar(),
-      S.apercu && banner('preview', [h('span', null, 'Aperçu adhérent : tu vois exactement ce que voient tes clients.'), h('button', { class: 'linklike', type: 'button', onclick: togglePreview }, 'Revenir au mode coach')]),
+      S.apercu && banner('preview', [h('span', null, 'Aperçu adhérent'), h('button', { class: 'linklike', type: 'button', onclick: togglePreview }, 'Revenir au mode coach')]),
       DEMO && demoBanner(),
-      h('main', { class: 'content' }, S.ecran === 'guide' ? viewGuide() : clientProg()));
+      isProg && datebar(false),
+      h('main', { class: 'content' }, isProg ? clientProg() : viewGuide()),
+      bottomNav(),
+      sheetView());
+  }
+  function clientChips() {
+    const chips = [];
+    const ci = cycleInfo(S.programme, S.weekStart);
+    if (ci && !ci.avant) chips.push(ctxChip({ icon: icon('cycle'), content: [h('b', null, 'S' + ci.n + '/12'), ' ' + ci.bloc.phase + ' · ' + ci.label], go: () => openSheet('cycle') }));
+    else if (ci && ci.avant) chips.push(ctxChip({ icon: icon('cycle'), content: 'Cycle : ' + shortDate(ci.debut), go: () => openSheet('cycle') }));
+    const niv = NIVEAUX.find(n => n.id === S.niveau);
+    const pa = HY && S.programme === HY.programme ? planActuel() : null;
+    const parts = [];
+    if (niv) parts.push(niv.nom);
+    if (pa) parts.push(pa.profil.nom + ' ' + (pa.freq === '4' ? '4+' : pa.freq) + '/sem');
+    chips.push(ctxChip({
+      icon: niv ? h('i', { class: 'lvl-dot' }) : icon('user'),
+      style: niv ? '--lvl:' + niv.couleur : null,
+      content: parts.length ? parts.join(' · ') : 'Choisis ton niveau',
+      cta: !parts.length,
+      go: () => openSheet('profil')
+    }));
+    return h('div', { class: 'ctx-row' }, chips);
   }
   function clientProg() {
     const w = week();
     const notes = w && w.notes && w.notes[S.programme];
+    const long = notes && notes.length > 120;
     return [
-      programmeTabs(),
-      weekNav(),
-      dayStrip(false),
-      cycleCard(cycleInfo(S.programme, S.weekStart), false),
-      profileCard(),
-      h('div', { class: 'viewbar' },
-        h('span', { class: 'eyebrow' }, progName(S.programme)),
-        h('div', { class: 'seg seg-sm', role: 'group', 'aria-label': 'Affichage' },
-          h('button', { type: 'button', 'aria-pressed': String(S.vue === 'jour'), onclick: () => setVue('jour') }, 'Jour'),
-          h('button', { type: 'button', 'aria-pressed': String(S.vue === 'semaine'), onclick: () => setVue('semaine') }, 'Semaine'))),
-      notes && h('section', { class: 'card notes' },
+      clientChips(),
+      notes && h('section', { class: 'notes' + (long && !S.notesExpanded ? ' is-clamped' : '') },
         h('p', { class: 'eyebrow' }, 'Le mot du coach'),
-        h('div', { class: 'notes-body' }, formatContent(notes))),
+        h('div', { class: 'notes-body' }, formatContent(notes)),
+        long && h('button', { class: 'linklike', type: 'button', onclick: () => { S.notesExpanded = !S.notesExpanded; render(); } }, S.notesExpanded ? 'Réduire' : 'Lire la suite')),
       S.vue === 'jour' ? dayView() : weekView()
     ];
   }
@@ -706,30 +852,33 @@
       const future = S.day >= todayISO();
       return h('div', { class: 'empty' },
         h('div', { class: 'empty-mark', 'aria-hidden': 'true' }),
+        h('p', { class: 'empty-date' }, longDate(S.day)),
         h('h3', null, future ? 'Pas encore de séance' : 'Pas de séance ce jour-là'),
         h('p', null, future ? "Le coach ne l'a pas encore publiée. Reviens un peu plus tard !" : 'Jour de repos, ou rien de programmé.'),
-        h('button', { class: 'btn btn-ghost', type: 'button', onclick: () => setVue('semaine') }, 'Voir toute la semaine'));
+        h('button', { class: 'btn btn-ghost', type: 'button', onclick: () => setVue('semaine') }, icon('list'), 'Voir toute la semaine'));
     }
     return h('div', { class: 'day-sessions' },
       h('p', { class: 'day-title' }, longDate(S.day), list.length > 1 && h('span', null, ' · ' + list.length + ' séances')),
-      list.map(s => sessionCard(s, S.day)));
+      list.length > 1 && h('div', { class: 'jump-row' }, list.map((s, i) => h('a', { class: 'jump', href: '#s-' + i, onclick: e => { e.preventDefault(); const el = document.getElementById('s-' + i); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); } },
+        s.horaire && h('b', null, s.horaire), s.type || s.titre || 'Séance'))),
+      list.map((s, i) => sessionCard(s, S.day, i)));
   }
-  function sessionCard(s, date) {
+  function sessionCard(s, date, i) {
     const reco = isReco(s, S.programme);
     const td = typeDesc(s.type);
     const n = (s.sections || []).length;
-    return h('article', { class: 'session' + (reco ? ' is-reco' : '') },
+    return h('article', { class: 'session' + (reco ? ' is-reco' : ''), id: 's-' + i },
       h('header', { class: 'session-head' },
         h('div', { class: 'session-tags' },
           s.type && h('span', { class: 'type-tag' }, s.type),
           s.horaire && h('span', { class: 'time-tag' }, s.horaire),
-          reco && h('span', { class: 'reco-tag' }, icon('star'), 'Conseillée pour toi')),
+          reco && h('span', { class: 'reco-tag' }, icon('star'), 'Pour toi')),
         h('h2', { class: 'session-title' }, s.titre || s.type || 'Séance du jour'),
         h('p', { class: 'session-meta' }, [td ? td.texte : null, n ? n + (n > 1 ? ' blocs' : ' bloc') : null].filter(Boolean).join(' · '))),
-      (s.sections || []).map((sec, i) => bloc(sec, i)),
+      (s.sections || []).map((sec, j) => bloc(sec, j)),
       h('div', { class: 'share' },
         h('button', { class: 'btn btn-primary', type: 'button', onclick: () => shareWhatsApp(s, date) }, icon('chat'), 'Partager sur WhatsApp'),
-        h('button', { class: 'btn btn-ghost', type: 'button', title: 'Copier le lien', 'aria-label': 'Copier le lien de la séance', onclick: () => copyText(deepLink(S.programme, date), 'Lien copié ✓') }, icon('link'))));
+        h('button', { class: 'btn btn-ghost btn-square', type: 'button', title: 'Copier le lien', 'aria-label': 'Copier le lien de la séance', onclick: () => copyText(deepLink(S.programme, date), 'Lien copié ✓') }, icon('link'))));
   }
   function bloc(sec, i) {
     return h('section', { class: 'bloc' },
@@ -760,15 +909,16 @@
       const list = sessionsOf(S.programme, date, true);
       return h('button', {
         class: 'week-day' + (date === today ? ' is-today' : '') + (list.length ? '' : ' is-empty'), type: 'button',
-        onclick: () => { S.vue = 'jour'; store.set('vue', 'jour'); if (date === S.day) { render(); window.scrollTo({ top: 0, behavior: 'smooth' }); } else goDay(date); }
+        onclick: () => { S.vue = 'jour'; store.set('vue', 'jour'); if (date === S.day) render(); else goDay(date); window.scrollTo({ top: 0 }); }
       },
         h('div', { class: 'wd-date' }, h('span', { class: 'wd-letter' }, DAY_SHORT[i]), h('span', { class: 'wd-num' }, String(parseISO(date).getDate()))),
         list.length ? h('div', { class: 'wd-body' }, list.map(s => h('div', { class: 'wd-session' },
           h('div', { class: 'wd-tags' }, s.type && h('span', { class: 'type-tag' }, s.type), s.horaire && h('span', { class: 'time-tag' }, s.horaire),
             isReco(s, S.programme) && h('span', { class: 'reco-star', title: 'Conseillée pour toi' }, icon('star'))),
           h('div', { class: 'wd-title' }, s.titre || s.type || 'Séance'),
-          h('div', { class: 'wd-blocs' }, (s.sections || []).map((sec, j) => letter(j) + ' ' + blocLabel(sec.type) + (sec.format ? ' (' + sec.format + ')' : '')).join(' · ')))))
-          : h('div', { class: 'wd-body wd-none' }, 'Repos / pas de séance'));
+          h('div', { class: 'wd-blocs' }, (s.sections || []).map((sec, j) => letter(j) + ' ' + blocLabel(sec.type)).join(' · ')))))
+          : h('div', { class: 'wd-body wd-none' }, 'Repos'),
+        h('span', { class: 'wd-chev' }, icon('chevron')));
     }));
   }
   function shareWhatsApp(s, date) {
@@ -793,7 +943,6 @@
   function viewGuide() {
     const ci = HY ? cycleInfo(HY.programme, mondayISO(todayISO())) : null;
     return h('div', { class: 'guide' },
-      h('button', { class: 'linklike g-back', type: 'button', onclick: () => setEcran('prog') }, '← Retour à la programmation'),
       h('section', { class: 'g-hero' },
         wordmark('lg'),
         MQ.accroche && h('p', { class: 'g-tagline' }, h('span', null, MQ.accroche), h('em', null, MQ.accrocheRouge)),
@@ -805,7 +954,7 @@
           h('p', { class: 'g-level-num' }, 'Level ' + pad(n.num) + (n.sous ? ' · ' + n.sous : '')),
           h('h3', null, n.nom),
           h('p', null, n.texte),
-          h('button', { class: 'chip chip-lvl' + (S.niveau === n.id ? ' is-on' : ''), style: '--lvl:' + n.couleur, type: 'button', onclick: () => { setNiveau(S.niveau === n.id ? '' : n.id); toast(S.niveau ? 'Niveau enregistré : ' + n.nom : 'Tous les niveaux affichés'); } },
+          h('button', { class: 'chip chip-lvl' + (S.niveau === n.id ? ' is-on' : ''), style: '--lvl:' + n.couleur, type: 'button', onclick: () => { const on = S.niveau !== n.id; setNiveau(on ? n.id : ''); toast(on ? 'Niveau enregistré : ' + n.nom : 'Tous les niveaux affichés'); } },
             h('i', { class: 'lvl-dot' }), S.niveau === n.id ? 'Mon niveau ✓' : "C'est mon niveau")))),
         h('h3', { class: 'g-sub' }, 'Comment ça fonctionne ?'),
         (C.niveauxTexte || []).map(t => h('p', { class: 'g-text' }, t))
@@ -822,20 +971,20 @@
         h('h3', { class: 'g-sub' }, 'Ce que vous allez développer'),
         h('div', { class: 'g-grid' }, HY.axes.map(a => h('div', { class: 'g-tile' }, h('b', null, a.nom), h('span', null, a.texte))))
       ]),
-      gSection('03', 'Les 5 types de séances', h('dl', { class: 'g-list' }, HY.typesSeance.map(t => [h('dt', null, t.nom), h('dd', null, t.texte)]))),
-      gSection('01 · 02', 'Les 3 profils & tes séances', [
+      gSection('Les séances', 'Les 5 types de séances', h('dl', { class: 'g-list' }, HY.typesSeance.map(t => [h('dt', null, t.nom), h('dd', null, t.texte)]))),
+      gSection('Ton plan', 'Les 3 profils', [
         h('p', { class: 'g-text' }, 'Choisis ton profil : les séances conseillées sont mises en avant dans la programmation.'),
         h('div', { class: 'g-profiles' }, HY.profils.map(p => {
           const mine = S.profil && S.profil.id === p.id;
           return h('article', { class: 'g-profile' + (mine ? ' is-mine' : '') },
             h('h3', null, p.nom), h('p', { class: 'muted' }, p.texte),
-            h('dl', { class: 'g-plan' }, ['2', '3', '4'].map(f => [h('dt', null, f === '4' ? '4 séances et +' : f + ' séances / sem.'), h('dd', { class: mine && S.profil.freq === f ? 'is-mine' : null }, p.plans[f].texte)])),
+            h('dl', { class: 'g-plan' }, ['2', '3', '4'].map(f => [h('dt', null, f === '4' ? '4 et +' : f + ' / sem.'), h('dd', { class: mine && S.profil.freq === f ? 'is-mine' : null }, p.plans[f].texte)])),
             h('button', { class: 'btn btn-sm ' + (mine ? 'btn-primary' : 'btn-ghost'), type: 'button', onclick: () => { setProfil(p.id); toast('Profil ' + p.nom + ' enregistré'); } }, mine ? 'Mon profil ✓' : "C'est moi"));
         })),
         HY.noteProfils && h('p', { class: 'hint' }, HY.noteProfils),
-        pa && pa.plan && h('p', { class: 'profil-plan' }, icon('star'), h('span', null, h('b', null, 'Ton plan : '), pa.plan.texte))
+        pa && pa.plan && h('div', { class: 'plan-box' }, icon('star'), h('div', null, h('b', null, 'Ton plan'), h('p', null, pa.plan.texte)))
       ]),
-      gSection('04 · 05', 'Les 12 semaines', [
+      gSection('Le cycle', 'Les 12 semaines', [
         h('div', { class: 'g-blocs' }, HY.blocs.map(b => h('article', { class: 'g-bloc' + (ci && !ci.avant && ci.bloc === b ? ' is-now' : '') },
           h('p', { class: 'g-level-num' }, 'S' + b.debut + '–' + b.fin), h('h3', null, b.phase), h('p', { class: 'g-serif-sm' }, b.objectif),
           h('p', null, h('b', null, b.skills)), h('p', { class: 'muted' }, b.skillsTexte)))),
@@ -843,7 +992,7 @@
         h('ol', { class: 'g-steps' }, HY.semainesBloc.map((s, i) => h('li', null, h('b', null, 'S' + (i + 1)), s))),
         h('h3', { class: 'g-sub' }, 'Comment fonctionnent les 12 semaines'),
         h('dl', { class: 'g-list' }, HY.periodes.map(p => [h('dt', null, p[0] + ' · ' + p[1]), h('dd', null, p[2])])),
-        h('h3', { class: 'g-sub' }, 'Rejoindre le cycle à n’importe quel moment'), h('p', { class: 'g-text' }, HY.rejoindre),
+        h('h3', { class: 'g-sub' }, 'Rejoindre le cycle à tout moment'), h('p', { class: 'g-text' }, HY.rejoindre),
         h('h3', { class: 'g-sub' }, 'Le cycle suivant'), h('p', { class: 'g-text' }, HY.cycleSuivant)
       ]),
       gSection('Conseils', 'Quelle priorité pour moi ?', [
@@ -860,48 +1009,28 @@
 
   // ----- Vue coach -----
   function viewCoach() {
-    return h('div', { class: 'shell' },
+    const isProg = S.onglet === 'prog';
+    return h('div', { class: 'shell has-nav' + (isProg ? ' has-save' : '') },
       topbar(),
       DEMO && demoBanner(),
-      S.pinsParDefaut && banner('warn', [h('span', null, 'Tu utilises encore les codes PIN par défaut.'), h('button', { class: 'linklike', type: 'button', onclick: () => openSettings() }, 'Les changer maintenant')]),
-      h('main', { class: 'content' + (S.onglet === 'prog' ? ' has-savebar' : '') },
-        h('div', { class: 'tabs', role: 'group', 'aria-label': 'Espace coach' },
-          h('button', { type: 'button', 'aria-pressed': String(S.onglet === 'prog'), onclick: () => { S.onglet = 'prog'; render(); } }, 'Programmer'),
-          CO && h('button', { type: 'button', 'aria-pressed': String(S.onglet === 'methode'), onclick: () => { if (S.onglet === 'prog' && !confirmLeave()) return; S.onglet = 'methode'; render(); window.scrollTo({ top: 0 }); } }, 'Méthode'),
-          h('button', { type: 'button', 'aria-pressed': String(S.onglet === 'reglages'), onclick: () => openSettings() }, 'Réglages')),
-        S.onglet === 'prog' ? [programmeTabs(true), weekNav(), coachFrame(), notesEditor(), dayStrip(true), editor()]
-          : S.onglet === 'methode' ? viewMethode() : settingsView()),
-      S.onglet === 'prog' && savebar());
+      S.pinsParDefaut && banner('warn', [h('span', null, 'Codes PIN par défaut : change-les.'), h('button', { class: 'linklike', type: 'button', onclick: () => openSettings() }, 'Réglages')]),
+      isProg && datebar(true),
+      h('main', { class: 'content' }, isProg ? [coachChips(), editor()] : S.onglet === 'methode' && CO ? viewMethode() : settingsView()),
+      isProg && floatSave(),
+      bottomNav(),
+      sheetView());
   }
-  function coachFrame() {
-    const ci = cycleInfo(S.programme, S.weekStart);
-    if (!ci) {
-      if (HY && S.programme === HY.programme) {
-        return h('p', { class: 'hint hint-box' }, 'Indique le début du cycle de 12 semaines dans Réglages pour afficher la phase et les repères de chaque semaine. ',
-          h('button', { class: 'linklike', type: 'button', onclick: () => openSettings() }, 'Régler le cycle'));
-      }
-      return null;
+  function coachChips() {
+    const chips = [];
+    if (HY && S.programme === HY.programme) {
+      const ci = cycleInfo(S.programme, S.weekStart);
+      if (ci && !ci.avant) chips.push(ctxChip({ icon: icon('target'), content: [h('b', null, 'S' + ci.n + '/12'), ' ' + ci.bloc.phase + ' · ' + ci.label], go: () => openSheet('frame') }));
+      else if (ci && ci.avant) chips.push(ctxChip({ icon: icon('cycle'), content: 'Cycle : ' + shortDate(ci.debut), go: () => openSettings() }));
+      else chips.push(ctxChip({ icon: icon('cycle'), content: 'Régler le cycle', cta: true, go: () => openSettings() }));
     }
-    if (ci.avant) return cycleCard(ci, true);
-    const b = ci.bloc;
-    if (!b.coach) return cycleCard(ci, true); // guide coach pas encore chargé
-    const repere = ci.cle && ci.cle.coach ? ci.cle.coach : b.coach;
-    const objectif = repere.objectif;
-    const vigilance = repere.vigilance;
-    return h('details', { class: 'card frame' },
-      h('summary', null,
-        h('span', { class: 'frame-sum' }, h('span', { class: 'eyebrow' }, 'Cadre de la semaine'),
-          h('span', { class: 'frame-line' }, h('b', null, 'S' + ci.n + '/12 · ' + b.phase + ' · ' + ci.label), ' — ' + b.skills)),
-        h('span', { class: 'chev' }, icon('chevron'))),
-      h('div', { class: 'frame-body' },
-        cycleBar(ci),
-        h('dl', { class: 'g-list' },
-          h('dt', null, 'Objectif collectif'), h('dd', null, objectif),
-          h('dt', null, 'Point de vigilance'), h('dd', null, vigilance),
-          ci.cle && [h('dt', null, 'Bilan ' + 'S' + ci.n), h('dd', null, ci.cle.bilan)],
-          h('dt', null, 'Skills du bloc'), h('dd', null, b.skills + ' — ' + b.skillsTexte)),
-        b.domaines && h('p', { class: 'field-label' }, 'Objectifs par domaine · ' + b.phase),
-        b.domaines && h('dl', { class: 'g-list' }, Object.keys(b.domaines).map(k => [h('dt', null, k), h('dd', null, b.domaines[k])]))));
+    const saved = week() && week().notes && week().notes[S.programme];
+    chips.push(ctxChip({ icon: icon('note'), content: [saved ? h('i', { class: 'ok-dot' }) : null, saved ? 'Mot du coach publié' : 'Mot du coach'], go: () => openSheet('notes') }));
+    return h('div', { class: 'ctx-row' }, chips);
   }
 
   function emptyCoach() { return { objectif: '', qualite: '', intensite: '', securite: '', indicateur: '' }; }
@@ -924,33 +1053,15 @@
     S.draft = s ? fromSession(s) : emptyDraft();
     S.draftKey = key; S.dirty = false;
   }
-  function markDirty() { S.dirty = true; refreshSavebar(); }
-  function refreshSavebar() { const old = document.getElementById('savebar'); if (old) old.replaceWith(savebar()); }
+  function markDirty() { S.dirty = true; S.justSaved = false; refreshSavebar(); }
+  function refreshSavebar() { const old = document.getElementById('savebar'); if (old) old.replaceWith(floatSave()); }
   function selectSession(id) {
     if (id === S.sel) return;
     if (!confirmLeave()) return;
     S.sel = id; S.draftKey = null; render();
   }
 
-  function notesEditor() {
-    const key = S.programme + '|' + S.weekStart;
-    const saved = (week() && week().notes && week().notes[S.programme]) || '';
-    if (S.notesKey !== key) { S.notesKey = key; S.notesDraft = saved; S.notesDirty = false; }
-    const btn = h('button', { class: 'btn btn-sm', type: 'button', disabled: !S.notesDirty || S.notesSaving, onclick: saveNotes }, S.notesSaving ? 'Enregistrement…' : 'Enregistrer le mot');
-    const ta = h('textarea', {
-      'data-fid': 'notes', rows: 3, maxlength: 2000, 'aria-label': 'Mot du coach de la semaine',
-      placeholder: 'Objectifs de la semaine, consignes, infos du studio…', value: S.notesDraft,
-      oninput: e => { S.notesDraft = e.target.value; S.notesDirty = S.notesDraft !== saved; btn.disabled = !S.notesDirty; autoGrow(e.target); }
-    });
-    const d = h('details', { class: 'card notes-editor', open: S.notesOpen == null ? !!saved : S.notesOpen },
-      h('summary', null,
-        h('span', { class: 'sum-left' }, icon('note'), 'Mot du coach · ' + progName(S.programme)),
-        h('span', { class: 'sum-right' }, saved ? h('span', { class: 'pill' }, 'Publié') : h('span', { class: 'pill pill-muted' }, 'Optionnel'), h('span', { class: 'chev' }, icon('chevron')))),
-      h('div', { class: 'details-body' }, ta, h('div', { class: 'row-end' }, btn)));
-    d.addEventListener('toggle', () => { S.notesOpen = d.open; if (d.open) autoGrow(ta); });
-    return d;
-  }
-  async function saveNotes() {
+  async function saveNotes(fromSheet) {
     if (S.notesSaving) return;
     S.notesSaving = true; render();
     const texte = String(S.notesDraft || '').trim();
@@ -959,18 +1070,12 @@
       const w = week();
       if (w) { w.notes = w.notes || {}; if (texte) w.notes[S.programme] = texte; else delete w.notes[S.programme]; store.set(cacheKey(S.weekStart), w); }
       S.notesDirty = false; S.notesKey = null;
+      if (fromSheet) S.sheet = null;
       toast(texte ? 'Mot du coach publié ✓' : 'Mot du coach retiré');
     } catch (e) { handleError(e); }
     finally { S.notesSaving = false; render(); }
   }
 
-  function sessionPills() {
-    const list = sessionsOf(S.programme, S.day, false);
-    return h('div', { class: 'pills', role: 'group', 'aria-label': 'Séances du jour' },
-      list.map(s => h('button', { class: 'pill-btn' + (S.sel === s.id ? ' is-on' : '') + (s.publie === false ? ' is-draft' : ''), type: 'button', 'aria-pressed': String(S.sel === s.id), onclick: () => selectSession(s.id) },
-        h('b', null, s.type || s.titre || 'Séance'), s.horaire && h('span', null, s.horaire), s.publie === false && h('em', null, 'brouillon'))),
-      h('button', { class: 'pill-btn pill-add' + (S.sel === 'new' ? ' is-on' : ''), type: 'button', onclick: () => selectSession('new') }, icon('plus'), list.length ? 'Ajouter une séance' : 'Nouvelle séance'));
-  }
   function editor() {
     if (S.loading && !week()) return skeleton();
     if (S.error && !week()) return errorBox();
@@ -978,45 +1083,49 @@
     const d = S.draft;
     const exists = S.sel !== 'new';
     const types = prog(S.programme).types;
-    const last = d.sections.length - 1;
-    return h('section', { class: 'card editor' },
-      h('div', null,
-        h('p', { class: 'eyebrow' }, progName(S.programme)),
-        h('h2', { class: 'editor-date' }, longDate(S.day))),
-      sessionPills(),
-      h('div', { class: 'editor-grid' },
-        types.length > 0 && h('label', { class: 'field' }, h('span', null, 'Type de séance'),
-          h('select', { 'data-fid': 'stype', value: d.type, onchange: e => { d.type = e.target.value; markDirty(); } },
-            h('option', { value: '' }, '—'), types.map(t => h('option', { value: t }, t)),
-            d.type && types.indexOf(d.type) < 0 && h('option', { value: d.type }, d.type))),
-        h('label', { class: 'field' }, h('span', null, 'Horaire'),
-          h('input', { 'data-fid': 'horaire', type: 'text', maxlength: 20, placeholder: 'ex. 7h00', value: d.horaire, oninput: e => { d.horaire = e.target.value; markDirty(); } }))),
-      h('label', { class: 'field' }, h('span', null, 'Titre de la séance'),
-        h('input', { 'data-fid': 'titre', type: 'text', maxlength: 120, placeholder: 'ex. Force & grip, Simulation…', value: d.titre, oninput: e => { d.titre = e.target.value; markDirty(); } })),
-      h('label', { class: 'switch', title: 'Si désactivé, la séance reste en brouillon : seuls les coachs la voient.' },
-        h('input', { type: 'checkbox', checked: d.publie, onchange: e => { d.publie = e.target.checked; markDirty(); render(); } }),
-        h('span', { class: 'switch-track', 'aria-hidden': 'true' }),
-        h('span', null, d.publie ? 'Visible par les adhérents' : 'Brouillon (coachs seulement)')),
-      d.sections.length ? h('div', { class: 'sections-edit' }, d.sections.map((sec, i) => sectionEditor(sec, i, last)))
+    return h('section', { class: 'editor' },
+      h('div', { class: 'editor-top' },
+        h('h2', { class: 'editor-date' }, longDate(S.day)),
+        sessionPills()),
+      h('div', { class: 'card editor-card' },
+        h('div', { class: 'editor-grid' },
+          types.length > 0 && h('label', { class: 'field' }, h('span', null, 'Type'),
+            h('select', { 'data-fid': 'stype', value: d.type, onchange: e => { d.type = e.target.value; markDirty(); } },
+              h('option', { value: '' }, '—'), types.map(t => h('option', { value: t }, t)),
+              d.type && types.indexOf(d.type) < 0 && h('option', { value: d.type }, d.type))),
+          h('label', { class: 'field' }, h('span', null, 'Horaire'),
+            h('input', { 'data-fid': 'horaire', type: 'text', maxlength: 20, placeholder: 'ex. 7h00', value: d.horaire, oninput: e => { d.horaire = e.target.value; markDirty(); } }))),
+        h('label', { class: 'field' }, h('span', null, 'Titre de la séance'),
+          h('input', { 'data-fid': 'titre', type: 'text', maxlength: 120, placeholder: 'ex. Force & grip, Simulation…', value: d.titre, oninput: e => { d.titre = e.target.value; markDirty(); } })),
+        h('label', { class: 'switch', title: 'Si désactivé, la séance reste en brouillon : seuls les coachs la voient.' },
+          h('input', { type: 'checkbox', checked: d.publie, onchange: e => { d.publie = e.target.checked; markDirty(); render(); } }),
+          h('span', { class: 'switch-track', 'aria-hidden': 'true' }),
+          h('span', null, d.publie ? 'Visible par les adhérents' : 'Brouillon (coachs seulement)'))),
+      d.sections.length ? h('div', { class: 'sections-edit' }, d.sections.map((sec, i) => sectionEditor(sec, i)))
         : h('p', { class: 'muted empty-sections' }, 'Ajoute un premier bloc pour construire la séance.'),
-      h('div', null,
-        h('p', { class: 'field-label' }, 'Ajouter un bloc'),
-        h('div', { class: 'chips' }, BLOCS.map(t => h('button', { class: 'chip', type: 'button', onclick: () => addSection(t.id) }, icon('plus'), t.label)))),
+      h('button', { class: 'add-bloc', type: 'button', onclick: () => openSheet('addBloc') }, icon('plus'), 'Ajouter un bloc'),
       coachSheet(d),
       h('div', { class: 'editor-foot' },
-        h('button', { class: 'btn btn-ghost btn-sm', type: 'button', disabled: !exists, title: exists ? '' : "Enregistre d'abord la séance", onclick: openDuplicate }, icon('copy'), 'Dupliquer'),
-        h('button', { class: 'btn btn-danger btn-sm', type: 'button', disabled: !exists, onclick: deleteSession }, icon('trash'), 'Supprimer')));
+        h('button', { class: 'btn btn-ghost', type: 'button', disabled: !exists, title: exists ? '' : "Enregistre d'abord la séance", onclick: openDuplicate }, icon('copy'), 'Dupliquer'),
+        h('button', { class: 'btn btn-danger', type: 'button', disabled: !exists, onclick: deleteSession }, icon('trash'), 'Supprimer')));
+  }
+  function sessionPills() {
+    const list = sessionsOf(S.programme, S.day, false);
+    return h('div', { class: 'pills', role: 'group', 'aria-label': 'Séances du jour' },
+      list.map(s => h('button', { class: 'pill-btn' + (S.sel === s.id ? ' is-on' : '') + (s.publie === false ? ' is-draft' : ''), type: 'button', 'aria-pressed': String(S.sel === s.id), onclick: () => selectSession(s.id) },
+        h('b', null, s.type || s.titre || 'Séance'), s.horaire && h('span', null, s.horaire), s.publie === false && h('em', null, 'brouillon'))),
+      h('button', { class: 'pill-btn pill-add' + (S.sel === 'new' ? ' is-on' : ''), type: 'button', 'aria-label': 'Nouvelle séance', onclick: () => selectSession('new') }, icon('plus'), list.length ? null : 'Nouvelle séance'));
   }
   function coachSheet(d) {
     const det = h('details', { class: 'coach-sheet', open: d.coachOpen },
-      h('summary', null, h('span', { class: 'sum-left' }, icon('clip'), 'Fiche coach'), h('span', { class: 'sum-right' }, h('span', { class: 'pill pill-muted' }, 'Invisible pour les adhérents'), h('span', { class: 'chev' }, icon('chevron')))),
+      h('summary', null, h('span', { class: 'sum-left' }, icon('clip'), 'Fiche coach'), h('span', { class: 'sum-right' }, h('span', { class: 'pill pill-muted' }, 'Privée'), h('span', { class: 'chev' }, icon('chevron')))),
       h('div', { class: 'details-body' },
         COACH_FIELDS.map(f => h('label', { class: 'field' }, h('span', null, f[1]),
           h('input', { 'data-fid': 'coach-' + f[0], type: 'text', maxlength: 200, value: d.coach[f[0]], oninput: e => { d.coach[f[0]] = e.target.value; markDirty(); } })))));
     det.addEventListener('toggle', () => { d.coachOpen = det.open; });
     return det;
   }
-  function sectionEditor(sec, i, last) {
+  function sectionEditor(sec, i) {
     const fid = k => k + '-' + sec.uid;
     const lv = h('div', { class: 'lvl-edit' }, NIVEAUX.map(n => h('label', { class: 'lvl-field', style: '--lvl:' + n.couleur },
       h('span', null, h('i', { class: 'lvl-dot' }), 'N' + n.num + ' · ' + n.nom),
@@ -1026,15 +1135,12 @@
         h('span', { class: 'bloc-letter', 'aria-hidden': 'true' }, letter(i)),
         h('select', { class: 'input', 'data-fid': fid('type'), 'aria-label': 'Type du bloc ' + letter(i), value: sec.type, onchange: e => { sec.type = e.target.value; markDirty(); } },
           BLOCS.map(t => h('option', { value: t.id }, t.label))),
-        h('div', { class: 'sec-tools' },
-          h('button', { class: 'icon-btn', type: 'button', 'aria-label': 'Monter le bloc', title: 'Monter', disabled: i === 0, onclick: () => moveSection(i, -1) }, icon('up')),
-          h('button', { class: 'icon-btn', type: 'button', 'aria-label': 'Descendre le bloc', title: 'Descendre', disabled: i === last, onclick: () => moveSection(i, 1) }, icon('down')),
-          h('button', { class: 'icon-btn is-danger', type: 'button', 'aria-label': 'Supprimer le bloc', title: 'Supprimer le bloc', onclick: () => removeSection(i) }, icon('trash')))),
+        h('button', { class: 'icon-btn', type: 'button', 'aria-label': 'Actions du bloc ' + letter(i), title: 'Monter, descendre, dupliquer, supprimer', onclick: () => openSheet('blocMenu', { i: i }) }, icon('dots', 'icon-dots'))),
       h('div', { class: 'sec-edit-row' },
-        h('input', { class: 'input', 'data-fid': fid('titre'), type: 'text', maxlength: 120, 'aria-label': 'Titre du bloc', placeholder: 'Titre (optionnel) ex. Deadlift', value: sec.titre, oninput: e => { sec.titre = e.target.value; markDirty(); } }),
-        h('input', { class: 'input', 'data-fid': fid('format'), type: 'text', maxlength: 60, 'aria-label': 'Format du bloc', placeholder: "Format ex. AMRAP 20', 5 x 5", value: sec.format, oninput: e => { sec.format = e.target.value; markDirty(); } })),
-      h('textarea', { 'data-fid': fid('contenu'), rows: 3, maxlength: 4000, 'aria-label': 'Contenu du bloc', placeholder: 'Une ligne par exercice. Commence une ligne par « - » pour faire une liste.', value: sec.contenu, oninput: e => { sec.contenu = e.target.value; autoGrow(e.target); markDirty(); } }),
-      sec.showNiv ? lv : h('button', { class: 'linklike lvl-toggle', type: 'button', onclick: () => { sec.showNiv = true; render(); const el = document.querySelector('[data-fid="' + fid('n1') + '"]'); if (el) el.focus(); } },
+        h('input', { class: 'input', 'data-fid': fid('titre'), type: 'text', maxlength: 120, 'aria-label': 'Titre du bloc', placeholder: 'Titre (optionnel)', value: sec.titre, oninput: e => { sec.titre = e.target.value; markDirty(); } }),
+        h('input', { class: 'input', 'data-fid': fid('format'), type: 'text', maxlength: 60, 'aria-label': 'Format du bloc', placeholder: "Format : AMRAP 20', 5 x 5…", value: sec.format, oninput: e => { sec.format = e.target.value; markDirty(); } })),
+      h('textarea', { 'data-fid': fid('contenu'), rows: 3, maxlength: 4000, 'aria-label': 'Contenu du bloc', placeholder: 'Une ligne par exercice. « - » au début = liste.', value: sec.contenu, oninput: e => { sec.contenu = e.target.value; autoGrow(e.target); markDirty(); } }),
+      sec.showNiv ? lv : h('button', { class: 'lvl-toggle', type: 'button', onclick: () => { sec.showNiv = true; render(); const el = document.querySelector('[data-fid="' + fid('n1') + '"]'); if (el) el.focus(); } },
         h('span', { class: 'lvl-dots' }, NIVEAUX.map(n => h('i', { class: 'lvl-dot', style: '--lvl:' + n.couleur }))), 'Adapter par niveau'));
   }
   function addSection(type) {
@@ -1045,26 +1151,33 @@
   }
   function moveSection(i, dir) {
     const arr = S.draft.sections, j = i + dir;
-    if (j < 0 || j >= arr.length) return;
+    if (j < 0 || j >= arr.length) { render(); return; }
     const tmp = arr[i]; arr[i] = arr[j]; arr[j] = tmp;
     markDirty(); render();
   }
+  function duplicateSection(i) {
+    const src = S.draft.sections[i];
+    const copy = Object.assign({}, src, { uid: uid(), niveaux: Object.assign({}, src.niveaux) });
+    S.draft.sections.splice(i + 1, 0, copy); markDirty(); render();
+    toast('Bloc dupliqué');
+  }
   function removeSection(i) {
     const sec = S.draft.sections[i];
-    if ((sec.contenu || sec.titre || sec.format || hasText(sec.niveaux)) && !window.confirm('Supprimer le bloc ' + letter(i) + ' (' + blocLabel(sec.type) + ') ?')) return;
+    if ((sec.contenu || sec.titre || sec.format || hasText(sec.niveaux)) && !window.confirm('Supprimer le bloc ' + letter(i) + ' (' + blocLabel(sec.type) + ') ?')) { render(); return; }
     S.draft.sections.splice(i, 1); markDirty(); render();
   }
 
-  function savebar() {
+  function floatSave() {
     const exists = S.sel && S.sel !== 'new';
+    const show = S.dirty || S.saving || S.justSaved;
     let status;
     if (S.saving) status = 'Enregistrement…';
-    else if (S.dirty) status = 'Modifications non enregistrées';
-    else status = exists ? (S.draft && !S.draft.publie ? 'Brouillon enregistré (invisible pour les adhérents)' : 'Séance en ligne') : 'Nouvelle séance';
-    return h('div', { id: 'savebar', class: 'savebar' + (S.dirty ? ' is-dirty' : '') },
-      h('div', { class: 'savebar-inner' },
-        h('div', { class: 'save-status' }, h('span', { class: 'dot', style: !S.dirty && !exists ? 'background:var(--faint)' : null }), h('span', null, status)),
-        h('button', { class: 'btn btn-primary', type: 'button', disabled: !S.dirty || S.saving, onclick: saveDraft }, S.saving ? 'Enregistrement…' : 'Enregistrer')));
+    else if (S.dirty) status = 'Non enregistré';
+    else status = S.draft && !S.draft.publie ? 'Brouillon enregistré' : exists ? 'Séance en ligne' : 'Enregistré';
+    return h('div', { id: 'savebar', class: 'floatsave' + (show ? ' is-show' : '') + (S.dirty ? ' is-dirty' : '') + (S.justSaved && !S.dirty ? ' is-saved' : ''), 'aria-live': 'polite' },
+      h('div', { class: 'floatsave-inner' },
+        h('span', { class: 'save-status' }, h('span', { class: 'dot' }), status),
+        (S.dirty || S.saving) && h('button', { class: 'btn btn-primary', type: 'button', disabled: !S.dirty || S.saving, onclick: saveDraft }, S.saving ? '…' : 'Enregistrer')));
   }
   async function saveDraft() {
     if (S.saving || !S.draft) return;
@@ -1093,6 +1206,9 @@
       byProg[S.day] = list;
       store.set(cacheKey(S.weekStart), w);
       S.dirty = false; S.draftKey = null; S.sel = seance ? id : null;
+      S.justSaved = true;
+      clearTimeout(savedTimer);
+      savedTimer = setTimeout(() => { S.justSaved = false; refreshSavebar(); }, 2200);
       toast(seance ? (seance.publie ? 'Séance publiée ✓' : 'Brouillon enregistré ✓') : 'Séance supprimée');
     } catch (e) { handleError(e); }
     finally { S.saving = false; render(); }
@@ -1157,14 +1273,13 @@
   // ----- Méthode (guide coachs) -----
   function viewMethode() {
     const ci = HY ? cycleInfo(HY.programme, S.weekStart) : null;
-    const lvl = id => NIVEAUX.find(n => n.id === id);
     return h('div', { class: 'guide' },
       h('section', { class: 'g-hero g-hero-sm' },
-        h('p', { class: 'eyebrow' }, 'Guide coachs · Référentiel de programmation'),
+        h('p', { class: 'eyebrow' }, 'Guide coachs · Référentiel'),
         h('h2', { class: 'g-title' }, HY ? HY.titre : 'Méthode'),
         h('p', { class: 'g-serif' }, CO.engagement)),
-      ci && !ci.avant && h('div', { class: 'g-now' }, h('span', { class: 'eyebrow' }, 'Semaine affichée'),
-        h('p', null, h('b', null, 'S' + ci.n + ' / 12 · ' + ci.bloc.phase + ' · ' + ci.label), ' — ' + (ci.cle ? ci.cle.coach.objectif : ci.bloc.coach.objectif)), cycleBar(ci)),
+      ci && !ci.avant && ci.bloc.coach && h('div', { class: 'g-now' }, h('span', { class: 'eyebrow' }, 'Semaine affichée'),
+        h('p', null, h('b', null, 'S' + ci.n + ' / 12 · ' + ci.bloc.phase + ' · ' + ci.label), ' — ' + (ci.cle && ci.cle.coach ? ci.cle.coach.objectif : ci.bloc.coach.objectif)), cycleBar(ci)),
       gSection('01', 'Notre méthode', [
         h('p', { class: 'g-text' }, CO.methodeIntro),
         h('div', { class: 'g-two' },
@@ -1172,16 +1287,16 @@
           h('div', null, h('h3', { class: 'g-sub' }, 'Ce qui reste libre'), h('ul', { class: 'g-bullets' }, CO.libre.map(t => h('li', null, t))))),
         h('h3', { class: 'g-sub' }, 'Règle de fonctionnement'), h('p', { class: 'g-text' }, CO.regle)
       ]),
-      HY && gSection('02', 'Architecture des 12 semaines', [
+      HY && HY.blocs[0].coach && gSection('02', 'Architecture des 12 semaines', [
         h('div', { class: 'g-phases' }, phasesRows().map(r => h('article', { class: 'g-phase' + (ci && !ci.avant && r.semaines.indexOf(ci.n) >= 0 ? ' is-now' : '') },
           h('div', { class: 'g-phase-head' }, h('b', null, r.phase), h('span', null, r.label)),
           h('p', null, r.objectif), h('p', { class: 'muted' }, '⚠ ' + r.vigilance)))),
         h('p', { class: 'hint' }, CO.architectureNote),
         h('h3', { class: 'g-sub' }, 'Logique de renouvellement'), h('p', { class: 'g-text' }, CO.renouvellement)
       ]),
-      HY && gSection('03', 'Objectifs par domaine', [
+      HY && HY.blocs[0].domaines && gSection('03', 'Objectifs par domaine', [
         HY.axes.map(a => h('div', { class: 'g-domain' }, h('h3', { class: 'g-sub' }, a.nom),
-          h('dl', { class: 'g-list' }, HY.blocs.map(b => [h('dt', null, b.phase + ' · S' + b.debut + '–' + b.fin), h('dd', null, b.domaines[a.nom] || '—')])))),
+          h('dl', { class: 'g-list' }, HY.blocs.map(b => [h('dt', null, b.phase + ' · S' + b.debut + '–' + b.fin), h('dd', null, (b.domaines && b.domaines[a.nom]) || '—')])))),
         h('h3', { class: 'g-sub' }, 'Repères communs'), h('ul', { class: 'g-bullets' }, CO.reperes.map(t => h('li', null, t)))
       ]),
       gSection('04', 'Accueillir tous les niveaux', [
@@ -1200,7 +1315,7 @@
         h('dl', { class: 'g-list' }, CO.validation.map(v => [h('dt', null, v[0]), h('dd', null, v[1])])),
         h('h3', { class: 'g-sub' }, 'Circuit de validation'),
         h('dl', { class: 'g-list' }, CO.circuit.map(v => [h('dt', null, v[0]), h('dd', null, v[1])])),
-        h('p', { class: 'hint' }, 'La trame à compléter est intégrée à chaque séance : ouvre « Fiche coach » dans l’éditeur, et utilise « Adapter par niveau » sur chaque bloc.')
+        h('p', { class: 'hint' }, 'La trame à compléter est intégrée à chaque séance : ouvre « Fiche coach » dans l’éditeur, et « Adapter par niveau » sur chaque bloc.')
       ]),
       gSection('06', 'Suivi et bilan du cycle', [
         h('p', { class: 'g-text' }, CO.suiviIntro),
@@ -1215,18 +1330,16 @@
       HY.blocs.forEach(b => {
         rows.push({ phase: b.phase, label: 'S' + b.debut + '–' + (b.fin - 1), semaines: range(b.debut, b.fin - 1), objectif: b.coach.objectif, vigilance: b.coach.vigilance });
         const k = HY.semainesCles[String(b.fin)];
-        if (k) rows.push({ phase: b.fin === 12 ? 'Review' : 'Consolidate', label: 'S' + b.fin, semaines: [b.fin], objectif: k.coach.objectif, vigilance: k.coach.vigilance });
+        if (k && k.coach) rows.push({ phase: b.fin === 12 ? 'Review' : 'Consolidate', label: 'S' + b.fin, semaines: [b.fin], objectif: k.coach.objectif, vigilance: k.coach.vigilance });
       });
       return rows;
     }
-    // (lvl gardé pour d'éventuelles évolutions)
-    void lvl;
   }
 
   // ----- Réglages -----
   function openSettings() {
     if (S.onglet === 'prog' && !confirmLeave()) return;
-    S.onglet = 'reglages'; render(); window.scrollTo({ top: 0 });
+    S.onglet = 'reglages'; S.sheet = null; render(); window.scrollTo({ top: 0 });
     API.call('reglages', { pin: S.pin }).then(r => {
       S.reglages = { pinAdherents: r.pinAdherents, cycles: r.cycles || {} };
       if (S.onglet === 'reglages') render();
@@ -1248,38 +1361,40 @@
     return h('div', { class: 'settings' },
       HY && h('section', { class: 'card' },
         h('h2', null, 'Cycle HYROX'),
-        h('p', null, 'Le lundi de la semaine 1. Le site calcule ensuite la phase de chaque semaine (Build, Develop, Specific) et les skills du bloc. Après la semaine 12, un nouveau cycle repart automatiquement.'),
+        h('p', null, 'Le lundi de la semaine 1. Le site calcule ensuite la phase de chaque semaine et les skills du bloc. Après la semaine 12, un nouveau cycle repart automatiquement.'),
         h('div', { class: 'kv' }, h('span', null, 'Semaine 1 actuelle'), h('b', null, !S.reglages ? '…' : cyc ? longDate(cyc) : 'Non réglé')),
         h('div', { class: 'settings-form' },
-          h('label', { class: 'field' }, h('span', null, 'Nouveau début (n’importe quel jour de la semaine 1)'),
+          h('label', { class: 'field' }, h('span', null, 'Nouveau début (un jour de la semaine 1)'),
             h('input', { 'data-fid': 'cycle', type: 'date', value: S.cycleInput || cyc || thisMonday, oninput: e => { S.cycleInput = e.target.value; } })),
           h('button', { class: 'btn btn-primary', type: 'button', onclick: () => saveCycle(S.cycleInput || cyc || thisMonday) }, 'Enregistrer')),
-        h('div', { class: 'row-end', style: 'margin-top:10px' },
-          h('button', { class: 'btn btn-ghost btn-sm', type: 'button', onclick: () => { if (window.confirm('Démarrer un nouveau cycle : cette semaine devient la semaine 1 ?')) saveCycle(thisMonday); } }, 'Cette semaine = semaine 1'))),
+        h('button', { class: 'btn btn-ghost btn-block', type: 'button', style: 'margin-top:10px', onclick: () => { if (window.confirm('Démarrer un nouveau cycle : cette semaine devient la semaine 1 ?')) saveCycle(thisMonday); } }, 'Cette semaine = semaine 1')),
       h('section', { class: 'card' },
         h('h2', null, 'Code adhérents'),
-        h('p', null, "C'est le code que tu donnes à tes clients. Si tu le changes, tous les adhérents devront entrer le nouveau code (pratique quand l'ancien a trop circulé)."),
+        h('p', null, "Le code que tu donnes à tes clients. Si tu le changes, tous les adhérents devront entrer le nouveau."),
         h('div', { class: 'kv' }, h('span', null, 'Code actuel'), h('span', { class: 'current-pin' }, S.reglages ? S.reglages.pinAdherents : '····')),
         h('div', { class: 'settings-form' }, a1,
-          h('button', { class: 'btn btn-primary', type: 'button', onclick: () => changePins({ pinAdherents: inputOf(a1).value }, inputOf(a1)) }, 'Changer le code'))),
+          h('button', { class: 'btn btn-primary', type: 'button', onclick: () => changePins({ pinAdherents: inputOf(a1).value }, inputOf(a1)) }, 'Changer'))),
       h('section', { class: 'card' },
         h('h2', null, 'Code coach'),
-        h('p', null, 'Ce code ouvre l’espace coach (programmation, méthode et réglages). Ne le partage qu’avec les coachs.'),
+        h('p', null, 'Ouvre l’espace coach. Ne le partage qu’avec les coachs.'),
         h('div', { class: 'settings-form' }, c1, h('span')),
         h('div', { class: 'settings-form', style: 'margin-top:10px' }, c2,
           h('button', { class: 'btn btn-primary', type: 'button', onclick: () => {
             const v = inputOf(c1).value;
             if (v !== inputOf(c2).value) return toast('Les deux codes coach ne sont pas identiques.', 'error');
             changePins({ pinCoach: v }, inputOf(c1), inputOf(c2));
-          } }, 'Changer le code'))),
+          } }, 'Changer'))),
       h('section', { class: 'card' },
-        h('h2', null, 'Le site'),
-        h('div', { class: 'kv' }, h('span', null, 'Données'), DEMO ? h('span', { class: 'status-demo' }, 'Mode démo (sur cet appareil)') : h('span', { class: 'status-ok' }, 'Google Sheet connecté')),
-        h('div', { class: 'kv' }, h('code', null, link), h('button', { class: 'btn btn-sm', type: 'button', onclick: () => copyText(link, 'Lien du site copié ✓') }, icon('link'), 'Copier le lien')),
-        h('div', { class: 'kv' }, h('span', null, 'Partage'), h('button', { class: 'btn btn-sm', type: 'button', onclick: () => {
-          const txt = '💪 Toute la programmation ' + CFG.NOM_STUDIO + ' est ici : ' + link + (S.reglages ? '\nCode d’accès : ' + S.reglages.pinAdherents : '') + '\nAstuce : ajoute la page à ton écran d’accueil 📲';
-          window.open('https://wa.me/?text=' + encodeURIComponent(txt), '_blank', 'noopener');
-        } }, icon('chat'), 'Envoyer le lien + code sur WhatsApp'))));
+        h('h2', null, 'Partager le site'),
+        h('div', { class: 'kv' }, h('span', null, 'Données'), DEMO ? h('span', { class: 'status-demo' }, 'Mode démo') : h('span', { class: 'status-ok' }, 'Google Sheet connecté')),
+        h('div', { class: 'kv' }, h('code', null, link)),
+        h('div', { class: 'stack' },
+          h('button', { class: 'btn btn-primary btn-block', type: 'button', onclick: () => {
+            const txt = '💪 Toute la programmation ' + CFG.NOM_STUDIO + ' est ici : ' + link + (S.reglages ? '\nCode d’accès : ' + S.reglages.pinAdherents : '') + '\nAstuce : ajoute la page à ton écran d’accueil 📲';
+            window.open('https://wa.me/?text=' + encodeURIComponent(txt), '_blank', 'noopener');
+          } }, icon('chat'), 'Envoyer le lien + code sur WhatsApp'),
+          h('button', { class: 'btn btn-block', type: 'button', onclick: () => copyText(link, 'Lien du site copié ✓') }, icon('link'), 'Copier le lien'))),
+      h('button', { class: 'btn btn-danger btn-block', type: 'button', onclick: () => { if (window.confirm('Se déconnecter de l’espace coach ?')) logout(); } }, icon('logout'), 'Se déconnecter'));
   }
   async function saveCycle(date) {
     if (!isISO(date)) return toast('Choisis une date.', 'error');
@@ -1333,10 +1448,27 @@
         else if (e.key === 'Enter') submitPin();
         return;
       }
+      if (e.key === 'Escape' && S.sheet) { closeSheet(); return; }
       if (S.role === 'coach' && !S.apercu && S.onglet === 'prog' && (e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
         e.preventDefault(); if (S.dirty) saveDraft();
       }
     });
+    // Glisser à gauche / à droite pour changer de jour (vue adhérent, jour)
+    let tx = null, ty = 0, tt = 0;
+    document.addEventListener('touchstart', e => {
+      if (!S.role || !isClientView() || S.ecran !== 'prog' || S.vue !== 'jour' || S.sheet || e.touches.length !== 1) { tx = null; return; }
+      if (e.target.closest('.days, .ctx-row, .jump-row, input, textarea, select, .bottomnav, .topbar')) { tx = null; return; }
+      tx = e.touches[0].clientX; ty = e.touches[0].clientY; tt = Date.now();
+    }, { passive: true });
+    document.addEventListener('touchend', e => {
+      if (tx == null) return;
+      const dx = e.changedTouches[0].clientX - tx, dy = e.changedTouches[0].clientY - ty;
+      tx = null;
+      if (Math.abs(dx) > 70 && Math.abs(dy) < 45 && Date.now() - tt < 600) {
+        goDay(iso(addDays(parseISO(S.day), dx < 0 ? 1 : -1)));
+        window.scrollTo({ top: 0 });
+      }
+    }, { passive: true });
     window.addEventListener('hashchange', () => {
       if (!S.role) { parseHash(); return; }
       const prev = { ws: S.weekStart, p: S.programme, d: S.day, e: S.ecran };
