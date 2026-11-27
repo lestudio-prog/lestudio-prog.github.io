@@ -1,6 +1,6 @@
 # Le Studio · site de programmation
 
-**Adresse du site :** https://sodufr.github.io/lestudio/
+**Adresse du site :** https://lestudio-prog.github.io/
 
 Le site a deux espaces, et c'est le code PIN qui décide lequel s'ouvre.
 
@@ -22,7 +22,7 @@ Le site a deux espaces, et c'est le code PIN qui décide lequel s'ouvre.
 
 | Quoi | Où |
 |---|---|
-| Le site (pages, design, textes des guides) | Dépôt GitHub **SoduFR/lestudio**, publié sur GitHub Pages |
+| Le site (pages, design, textes des guides) | Dépôt GitHub **lestudio-prog/lestudio-prog.github.io** (organisation gratuite rattachée au compte SoduFR), publié sur GitHub Pages |
 | Les séances, mots du coach, codes PIN, début du cycle | Google Sheet **« Le Studio – Programmation (données du site) »**, dans le Drive du compte Google du studio |
 | Le script qui relie les deux (et le guide coach, privé) | Projet Apps Script **« Le Studio - API programmation »** (script.google.com) |
 
