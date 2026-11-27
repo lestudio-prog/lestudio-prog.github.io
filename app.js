@@ -168,20 +168,35 @@
     async call(action, data) {
       const body = Object.assign({ action: action }, data || {});
       if (DEMO) return Demo.handle(action, body);
-      let res;
-      try {
-        res = await fetch(CFG.API_URL, {
-          method: 'POST',
-          headers: { 'Content-Type': 'text/plain;charset=utf-8' }, // évite le « preflight » refusé par Apps Script
-          body: JSON.stringify(body), redirect: 'follow'
-        });
-      } catch (e) { throw apiError('reseau', 'Connexion impossible. Vérifie ta connexion internet.'); }
-      let json;
-      try { json = await res.json(); } catch (e) {
-        throw apiError('serveur', "Le Google Sheet ne répond pas correctement. Vérifie l'URL dans config.js et le déploiement (accès : Tout le monde).");
+      // Une relance automatique si Google a un raté passager
+      // (jamais pour une duplication ou un changement de code : pas de double action).
+      const essais = action === 'dupliquer' || action === 'changerPins' ? 1 : 2;
+      for (let n = 1; ; n++) {
+        try { return await this.once(body); }
+        catch (e) {
+          const passager = e.code === 'reseau' || e.code === 'serveur' || e.code === 'occupe';
+          if (!passager || n >= essais) throw e;
+          await new Promise(r => setTimeout(r, 1500));
+        }
       }
-      if (!json || !json.ok) throw apiError((json && json.code) || 'erreur', (json && json.error) || 'Erreur inconnue.');
-      return json;
+    },
+    async once(body) {
+      const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+      const timer = ctrl ? setTimeout(() => ctrl.abort(), 20000) : null;
+      try {
+        let res;
+        try {
+          res = await fetch(CFG.API_URL, {
+            method: 'POST',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' }, // évite le « preflight » refusé par Apps Script
+            body: JSON.stringify(body), redirect: 'follow', signal: ctrl ? ctrl.signal : undefined
+          });
+        } catch (e) { throw apiError('reseau', 'Connexion impossible. Réessaie dans un instant.'); }
+        let json;
+        try { json = await res.json(); } catch (e) { throw apiError('serveur', 'Le serveur ne répond pas. Réessaie dans un instant.'); }
+        if (!json || !json.ok) throw apiError((json && json.code) || 'erreur', (json && json.error) || 'Erreur inconnue.');
+        return json;
+      } finally { if (timer) clearTimeout(timer); }
     }
   };
 
