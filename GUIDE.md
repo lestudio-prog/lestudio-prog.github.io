@@ -23,7 +23,8 @@ Barre du bas : **Programmer · Méthode · Réglages · Aperçu**.
 - **Adapter par niveau** : 3 champs (vert, orange, rouge) sous chaque bloc.
 - **Fiche coach** : objectif, intensité, sécurité… invisible pour les adhérents.
 - **Visible / Brouillon** : prépare la semaine à l'avance sans la montrer.
-- Les pastilles en haut ouvrent le **cadre de la semaine** (phase, objectifs) et le **mot du coach**.
+- **Mot du coach** : champ sous le titre de chaque séance. Il s'affiche en haut de la séance pour les adhérents et part dans le message WhatsApp.
+- La pastille du cycle, en haut, ouvre le **cadre de la semaine** (phase, objectifs).
 - La barre **Enregistrer** apparaît dès qu'il y a une modification. Raccourci : Ctrl + S.
 - **Mise en forme** : une ligne qui commence par `-` devient une puce ; une ligne qui finit par `:` passe en gras.
 - **Aperçu** : voir le site comme un adhérent.
