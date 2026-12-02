@@ -37,6 +37,10 @@
     { id: 'mobilite', label: 'Mobilité / Retour au calme' },
     { id: 'libre', label: 'Bloc libre' }
   ];
+  // Le mot du coach d'une séance est rangé comme un bloc spécial (type « mot ») : pas besoin de toucher au script Google.
+  const MOT = 'mot';
+  const blocsOf = s => ((s && s.sections) || []).filter(x => x && x.type !== MOT);
+  const motOf = s => { const m = ((s && s.sections) || []).find(x => x && x.type === MOT); return m ? String(m.contenu || '').trim() : ''; };
   const blocLabel = id => (BLOCS.find(t => t.id === id) || BLOCS[BLOCS.length - 1]).label;
   const prog = id => PROGS.find(p => p.id === id) || PROGS[0];
   const progName = id => prog(id).nom;
@@ -292,6 +296,7 @@
       ] });
     put('hyrox', t, { type: 'Shotout', horaire: '19h00', titre: 'Long format BBJ',
       sections: [
+        { type: 'mot', contenu: 'Notez votre temps ce soir, on le refait en fin de cycle 💪' },
         { type: 'echauffement', titre: '', format: "12'", contenu: '- 1 km footing\n- Technique du burpee broad jump' },
         { type: 'stations', titre: 'Shotout', format: "For time · Cap 40'", contenu: '5 tours :\n- 1 km run\n- 20 burpees broad jump\n- 200 m SkiErg\n\nRégularité : le même temps sur chaque km.',
           niveaux: { n1: '3 tours · 600 m run · 10 BBJ', n2: '4 tours · 20 BBJ', n3: '5 tours · gilet 5 kg' } },
@@ -319,8 +324,6 @@
       ] });
     put('athx', t1, { type: '', horaire: '10h00', titre: 'Endurance zone',
       sections: [{ type: 'endurance', titre: 'Rameur + run', format: "EMOM 20'", contenu: 'Min impaires : 15 cal rameur\nMin paires : 200 m run' }] });
-    data['notes|hyrox|' + ws] = { texte: 'Semaine Volume : on garde la technique propre sur les BBJ même quand ça pique. Pensez à noter votre temps sur le Shotout de ce soir 💪' };
-    data['notes|athx|' + ws] = { texte: 'Focus technique sur le squat cette semaine.' };
     return { v: 2, config: { pin_adherents: '1234', pin_coach: '0000', cycle_hyrox: iso(addDays(mondayOf(now), -35)) }, data: data };
   }
 
@@ -889,6 +892,7 @@
   }
   function sessionCard(s, date, i) {
     const reco = isReco(s, S.programme);
+    const mot = motOf(s);
     return h('article', { class: 'session' + (reco ? ' is-reco' : ''), id: 's-' + i },
       h('header', { class: 'session-head' },
         h('div', { class: 'session-tags' },
@@ -896,7 +900,10 @@
           s.horaire && h('span', { class: 'time-tag' }, s.horaire),
           reco && h('span', { class: 'reco-tag' }, icon('star'), 'Pour toi')),
         h('h2', { class: 'session-title' }, s.titre || s.type || 'Séance du jour')),
-      (s.sections || []).map((sec, j) => bloc(sec, j)),
+      mot && h('section', { class: 'notes session-mot' },
+        h('p', { class: 'eyebrow' }, 'Le mot du coach'),
+        h('div', { class: 'notes-body' }, formatContent(mot))),
+      blocsOf(s).map((sec, j) => bloc(sec, j)),
       h('div', { class: 'share' },
         h('button', { class: 'btn btn-primary', type: 'button', onclick: () => shareWhatsApp(s, date) }, icon('chat'), 'Partager sur WhatsApp'),
         h('button', { class: 'btn btn-ghost btn-square', type: 'button', title: 'Copier le lien', 'aria-label': 'Copier le lien de la séance', onclick: () => copyText(deepLink(S.programme, date), 'Lien copié ✓') }, icon('link'))));
@@ -937,7 +944,8 @@
           h('div', { class: 'wd-tags' }, s.type && h('span', { class: 'type-tag' }, s.type), s.horaire && h('span', { class: 'time-tag' }, s.horaire),
             isReco(s, S.programme) && h('span', { class: 'reco-star', title: 'Conseillée pour toi' }, icon('star'))),
           h('div', { class: 'wd-title' }, s.titre || s.type || 'Séance'),
-          h('div', { class: 'wd-blocs' }, (s.sections || []).map((sec, j) => letter(j) + ' ' + blocLabel(sec.type)).join(' · ')))))
+          motOf(s) && h('div', { class: 'wd-mot' }, icon('note'), 'Mot du coach'),
+          h('div', { class: 'wd-blocs' }, blocsOf(s).map((sec, j) => letter(j) + ' ' + blocLabel(sec.type)).join(' · ')))))
           : h('div', { class: 'wd-body wd-none' }, 'Repos'),
         h('span', { class: 'wd-chev' }, icon('chevron')));
     }));
@@ -946,7 +954,9 @@
     const lines = ['🔥 *' + CFG.NOM_STUDIO + ' · ' + progName(S.programme) + '* — ' + shortDate(date)];
     lines.push('*' + [s.type, s.horaire].filter(Boolean).join(' · ') + (s.titre ? (s.type || s.horaire ? ' — ' : '') + s.titre : '') + '*');
     lines.push('');
-    (s.sections || []).forEach((sec, i) => lines.push(letter(i) + ' · ' + blocLabel(sec.type) + (sec.titre ? ' – ' + sec.titre : '') + (sec.format ? ' (' + sec.format + ')' : '')));
+    const mot = motOf(s);
+    if (mot) lines.push('💬 ' + mot, '');
+    blocsOf(s).forEach((sec, i) => lines.push(letter(i) + ' · ' + blocLabel(sec.type) + (sec.titre ? ' – ' + sec.titre : '') + (sec.format ? ' (' + sec.format + ')' : '')));
     lines.push('', '👉 La séance complète : ' + deepLink(S.programme, date));
     window.open('https://wa.me/?text=' + encodeURIComponent(lines.join('\n')), '_blank', 'noopener');
   }
@@ -1048,19 +1058,20 @@
       else if (ci && ci.avant) chips.push(ctxChip({ icon: icon('cycle'), content: 'Cycle : ' + shortDate(ci.debut), go: () => openSettings() }));
       else chips.push(ctxChip({ icon: icon('cycle'), content: 'Régler le cycle', cta: true, go: () => openSettings() }));
     }
+    // L'ancien mot de la semaine : la pastille ne reste que s'il en existe un, pour pouvoir le retirer.
     const saved = week() && week().notes && week().notes[S.programme];
-    chips.push(ctxChip({ icon: icon('note'), content: [saved ? h('i', { class: 'ok-dot' }) : null, 'Mot du coach'], go: () => openSheet('notes') }));
+    if (saved) chips.push(ctxChip({ icon: icon('note'), content: [saved ? h('i', { class: 'ok-dot' }) : null, 'Mot du coach'], go: () => openSheet('notes') }));
     return h('div', { class: 'ctx-row' }, chips);
   }
 
   function emptyCoach() { return { objectif: '', qualite: '', intensite: '', securite: '', indicateur: '' }; }
   const hasText = o => !!o && Object.keys(o).some(k => String(o[k] || '').trim());
-  function emptyDraft() { return { id: null, cree: '', type: '', horaire: '', titre: '', publie: true, coach: emptyCoach(), coachOpen: false, sections: [] }; }
+  function emptyDraft() { return { id: null, cree: '', type: '', horaire: '', titre: '', mot: '', publie: true, coach: emptyCoach(), coachOpen: false, sections: [] }; }
   function fromSession(s) {
     return {
-      id: s.id, cree: s.cree || '', type: s.type || '', horaire: s.horaire || '', titre: s.titre || '', publie: s.publie !== false,
+      id: s.id, cree: s.cree || '', type: s.type || '', horaire: s.horaire || '', titre: s.titre || '', mot: motOf(s), publie: s.publie !== false,
       coach: Object.assign(emptyCoach(), s.coach || {}), coachOpen: hasText(s.coach),
-      sections: (s.sections || []).map(x => ({ uid: uid(), type: x.type || 'libre', titre: x.titre || '', format: x.format || '', contenu: x.contenu || '',
+      sections: blocsOf(s).map(x => ({ uid: uid(), type: x.type || 'libre', titre: x.titre || '', format: x.format || '', contenu: x.contenu || '',
         niveaux: Object.assign({ n1: '', n2: '', n3: '' }, x.niveaux || {}), showNiv: hasText(x.niveaux) }))
     };
   }
@@ -1117,6 +1128,8 @@
             h('input', { 'data-fid': 'horaire', type: 'text', maxlength: 20, placeholder: 'ex. 7h00', value: d.horaire, oninput: e => { d.horaire = e.target.value; markDirty(); } }))),
         h('label', { class: 'field' }, h('span', null, 'Titre de la séance'),
           h('input', { 'data-fid': 'titre', type: 'text', maxlength: 120, placeholder: 'ex. Force & grip', value: d.titre, oninput: e => { d.titre = e.target.value; markDirty(); } })),
+        h('label', { class: 'field' }, h('span', null, 'Mot du coach · visible par les adhérents'),
+          h('textarea', { 'data-fid': 'mot', rows: 2, maxlength: 2000, placeholder: 'Info, consigne, rappel… (optionnel)', value: d.mot, oninput: e => { d.mot = e.target.value; autoGrow(e.target); markDirty(); } })),
         h('label', { class: 'switch', title: 'Brouillon : visible seulement par les coachs' },
           h('input', { type: 'checkbox', checked: d.publie, onchange: e => { d.publie = e.target.checked; markDirty(); render(); } }),
           h('span', { class: 'switch-track', 'aria-hidden': 'true' }),
@@ -1209,6 +1222,8 @@
       if (Object.keys(niv).length) out.niveaux = niv;
       return out;
     }).filter(x => x.titre || x.format || x.contenu.trim() || x.niveaux);
+    const mot = String(d.mot || '').trim();
+    if (mot) sections.unshift({ type: MOT, titre: '', format: '', contenu: mot });
     const coach = {};
     COACH_FIELDS.forEach(f => { const v = String(d.coach[f[0]] || '').trim(); if (v) coach[f[0]] = v; });
     const empty = !d.titre.trim() && !sections.length;

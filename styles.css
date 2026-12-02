@@ -642,3 +642,8 @@ body { font-size: 17px; line-height: 1.55; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
+
+/* ----- Mot du coach sur la séance ----- */
+.session-mot { margin: 2px 0 14px; }
+.wd-mot { display: inline-flex; align-items: center; gap: 5px; color: var(--red); font-size: 13px; font-weight: 600; margin-top: 3px; }
+.wd-mot svg { width: 14px; height: 14px; }
