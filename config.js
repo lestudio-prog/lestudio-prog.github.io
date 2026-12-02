@@ -21,7 +21,7 @@ window.STUDIO_CONFIG = {
   // Programmes affichés en onglets. Ne change plus l'"id" une fois des séances enregistrées.
   // "types" = les types de séance proposés au coach (laisser [] pour aucun).
   PROGRAMMES: [
-    { id: "hyrox", nom: "Spé HYROX", types: ["Strength", "Running", "Running Specific", "Conditioning", "Shotout"] },
+    { id: "hyrox", nom: "Spé HYROX", types: ["Strength", "Compromised Running", "Conditioning", "Shotout", "Running"] },
     { id: "athx", nom: "Spé ATHX", types: [] }
   ]
 };

@@ -14,85 +14,80 @@ window.STUDIO_CONTENU = {
 
   // ---------- Un même cours, trois niveaux ----------
   niveauxTitre: "Un même cours. Trois niveaux.",
-  niveauxTexte: "Même séance pour tous, charges adaptées. Tu peux changer de niveau à tout moment.",
+  niveauxTexte: "Le niveau peut varier selon le mouvement et la séance. Demandez conseil à votre coach.",
   niveaux: [
-    { id: "n1", num: 1, nom: "Foundation", sous: "Débutant", couleur: "#7FA142", texte: "Les bases et la confiance." },
-    { id: "n2", num: 2, nom: "Progress", sous: "Modéré", couleur: "#EE7F2D", texte: "Plus d’autonomie, plus d’intensité." },
-    { id: "n3", num: 3, nom: "Performance", sous: "Expert", couleur: "#E63A35", texte: "Technique fine, nouveaux défis." }
+    { id: "n1", num: 1, nom: "Foundation", sous: "Débutant", couleur: "#7FA142", texte: "Découvrir les mouvements, construire les bases, maîtriser la technique avec des adaptations." },
+    { id: "n2", num: 2, nom: "Progress", sous: "Modéré", couleur: "#EE7F2D", texte: "Consolider les acquis et augmenter progressivement les exigences." },
+    { id: "n3", num: 3, nom: "Performance", sous: "Expert", couleur: "#E63A35", texte: "Des exigences de pratique avancée, sans négliger la qualité technique." }
   ],
 
-  // ---------- HYROX ----------
+  // ---------- HYROX : textes officiels (document éditorial) ----------
   hyrox: {
     programme: "hyrox",          // id du programme concerné (voir config.js)
-    titre: "HYROX",
-    sousTitre: "Cycle de 12 semaines",
-    intro: "Rejoins le cycle quand tu veux : pas besoin de commencer en semaine 1.",
-
-    axes: [
-      { nom: "Strength", texte: "Force, portés, poussées" },
-      { nom: "Running", texte: "Endurance et allures" },
-      { nom: "Engine", texte: "Cardio, gestion de l’effort" },
-      { nom: "HYROX Specific", texte: "Stations et transitions" }
+    titre: "Programmation HYROX",
+    sousTitre: "Bienvenue",
+    accueil: [
+      "Une préparation structurée, progressive et adaptée à votre profil : développer les qualités de l’épreuve, apprendre à gérer vos efforts et progresser durablement, que vous prépariez votre premier HYROX ou cherchiez la performance.",
+      "Identifiez votre profil, choisissez vos cours et construisez votre semaine. Nos coachs sont là pour vous accompagner."
     ],
 
-    // Les 5 types de séances (proposés au coach et utilisés pour les conseils)
+    // Les formats (le Running zone 2 est une sortie, pas un cours)
     typesSeance: [
-      { nom: "Strength", texte: "Force spécifique HYROX" },
-      { nom: "Running", texte: "Sortie zone 2 du dimanche" },
-      { nom: "Running Specific", texte: "Course sous fatigue" },
-      { nom: "Conditioning", texte: "Répéter les efforts" },
-      { nom: "Shotout", texte: "Formats longs, régularité" }
+      { nom: "Strength", texte: "Développer la force et l’endurance musculaire nécessaires aux stations. Qualité du mouvement et charge adaptée, sans transformer la séance en épreuve cardio." },
+      { nom: "Compromised Running", texte: "Courir efficacement sous fatigue, retrouver son allure après les stations, maîtriser les transitions." },
+      { nom: "Conditioning", duree: "45 min", texte: "Développer les capacités cardiovasculaires et musculaires. L’intensité varie selon l’objectif de la séance." },
+      { nom: "Shotout", duree: "1 h 15", texte: "Format long spécifique HYROX : enchaînements, gestion de l’effort, efficacité dans la durée." },
+      { nom: "Running", horsCours: true, texte: "Sortie en zone 2, notamment le dimanche." }
     ],
 
-    // Les 3 profils et les séances conseillées selon la fréquence
+    // Les 3 profils et la semaine type
     profils: [
-      { id: "runner", nom: "Runner", texte: "Tu cours bien : renforce la force et les stations.",
+      { id: "runner", nom: "Runner", texte: "À l’aise en course. Priorité : force, endurance musculaire et efficacité sur les stations.",
+        priorite: "Strength · Compromised Running · Shotout",
         plans: {
-          "2": { texte: "Strength · Shotout", types: ["Strength", "Shotout"] },
-          "3": { texte: "Strength · Shotout · Running Specific", types: ["Strength", "Shotout", "Running Specific"] },
-          "4": { texte: "Strength · Shotout · Running Specific · Strength ou Conditioning", types: ["Strength", "Shotout", "Running Specific", "Conditioning"] }
+          "2": { texte: "Strength + Shotout", types: ["Strength", "Shotout"] },
+          "3": { texte: "Strength + Shotout + Compromised Running", types: ["Strength", "Shotout", "Compromised Running"] },
+          "4": { texte: "Strength + Shotout + Compromised Running, puis Strength ou Conditioning selon les besoins", types: ["Strength", "Shotout", "Compromised Running", "Conditioning"] }
         } },
-      { id: "strong", nom: "Strong", texte: "Tu es fort : travaille la course.",
+      { id: "strong", nom: "Strong", texte: "À l’aise sur les stations et la force. Priorité : endurance et capacité à courir sous fatigue.",
+        priorite: "Compromised Running · Conditioning ou Shotout · zone 2",
         plans: {
-          "2": { texte: "Running Specific · Shotout ou Conditioning", types: ["Running Specific", "Shotout", "Conditioning"] },
-          "3": { texte: "Running Specific · Shotout ou Conditioning · Running", types: ["Running Specific", "Shotout", "Conditioning", "Running"] },
-          "4": { texte: "Running Specific · Shotout ou Conditioning · Running · Running Specific ou Conditioning", types: ["Running Specific", "Shotout", "Conditioning", "Running"] }
+          "2": { texte: "Compromised Running + Conditioning ou Shotout", types: ["Compromised Running", "Conditioning", "Shotout"] },
+          "3": { texte: "Compromised Running + Conditioning ou Shotout + sortie Running en zone 2", types: ["Compromised Running", "Conditioning", "Shotout", "Running"] },
+          "4": { texte: "La base à 3, puis Compromised Running ou Conditioning selon les besoins", types: ["Compromised Running", "Conditioning", "Shotout", "Running"] }
         } },
-      { id: "hybrid", nom: "Hybrid", texte: "Profil équilibré : soigne les transitions.",
+      { id: "hybrid", nom: "Hybrid", texte: "Profil équilibré. Priorité : toutes les qualités HYROX, en entretenant la force.",
+        priorite: "Strength · Compromised Running · Conditioning · Shotout",
         plans: {
-          "2": { texte: "Strength · Running Specific", types: ["Strength", "Running Specific"] },
-          "3": { texte: "Strength · Running Specific · Shotout ou Conditioning", types: ["Strength", "Running Specific", "Shotout", "Conditioning"] },
-          "4": { texte: "Strength · Running Specific · Shotout ou Conditioning · Running", types: ["Strength", "Running Specific", "Shotout", "Conditioning", "Running"] }
+          "2": { texte: "Strength + Compromised Running", types: ["Strength", "Compromised Running"] },
+          "3": { texte: "Strength + Compromised Running + Shotout ou Conditioning", types: ["Strength", "Compromised Running", "Shotout", "Conditioning"] },
+          "4": { texte: "La base à 3, puis Conditioning ou Shotout et une sortie Running", types: ["Strength", "Compromised Running", "Shotout", "Conditioning", "Running"] }
         } }
     ],
-    noteProfils: "Dimanche : Running en zone 2, ouvert à tous.",
+    noteProfil: "Votre profil est un repère, pas une catégorie définitive. Il évolue avec votre progression.",
+    noteProfils: "Pensez à une sortie en zone 2, notamment le dimanche.",
+    conseilSemaine: "Adaptez vos séances à votre profil, vos objectifs et votre récupération. Une à deux séances cardio très intenses par semaine : c’est un repère, à individualiser.",
 
-    // Les 3 blocs de 4 semaines (les repères coachs sont dans le script Google, privés)
+    zone2: [
+      "Pensez à intégrer une sortie en zone 2 dans votre semaine, notamment le dimanche. Elle développe votre endurance aérobie à une intensité contrôlée.",
+      "Elle peut compléter ou remplacer une séance selon votre volume et votre récupération. C’est une sortie, pas un cours collectif."
+    ],
+
+    // Cycles de 4 semaines (3 cycles = un trimestre, puis ça repart)
+    cycleIntro: "Des objectifs techniques communs sont intégrés aux cours pour développer, cycle après cycle, la maîtrise des stations.",
     blocs: [
-      { debut: 1, fin: 4, phase: "Build", objectif: "Construire", skills: "Wall balls + relance sled", skillsTexte: "Technique et relance après le sled", approche: "Technique, endurance facile" },
-      { debut: 5, fin: 8, phase: "Develop", objectif: "Développer", skills: "BBJ + Grip", skillsTexte: "Économie de mouvement, grip sous fatigue", approche: "Charges, allure, enchaînements" },
-      { debut: 9, fin: 12, phase: "Specific", objectif: "Spécifier", skills: "Ergs + Lunges", skillsTexte: "Ergos efficaces, lunges solides", approche: "Course après station, pacing" }
+      { debut: 1, fin: 4, phase: "Cycle 1", skills: "Wall Balls et relance après Sled", skillsTexte: "Objectif technique commun du cycle" },
+      { debut: 5, fin: 8, phase: "Cycle 2", skills: "Burpee Broad Jumps et Grip", skillsTexte: "À confirmer", aConfirmer: true },
+      { debut: 9, fin: 12, phase: "Cycle 3", skills: "Ergs et Lunges", skillsTexte: "À confirmer", aConfirmer: true }
     ],
+    semainesBloc: ["Technique et repères", "Volume", "Intensité", "Consolidation"],
+    semainesCles: { "4": {}, "8": {}, "12": {} },
 
-    // Progression dans chaque bloc de 4 semaines
-    semainesBloc: ["Technique", "Volume", "Intensité", "Consolidation"],
-
-    // Semaines repères (S4, S8, S12)
-    semainesCles: {
-      "4":  { titre: "Semaine bilan", texte: "Volume réduit, petit bilan.", bilan: "Qualité de mouvement, ressenti, régularité." },
-      "8":  { titre: "Semaine bilan", texte: "Volume réduit, bilan intermédiaire.", bilan: "Repère de course ou d’effort ; maîtrise des stations." },
-      "12": { titre: "Semaine test", texte: "Test adapté, puis récup.", bilan: "Même repère qu’avant ; objectif du cycle suivant." }
-    },
-
-    conseils: [
-      "Tu ralentis aux stations → plus de Strength.",
-      "La course te limite → plus de Running.",
-      "Tu débutes → technique et régularité.",
-      "Une course en vue → préviens les coachs."
+    culture: [
+      "Chaque séance a une intention. Une zone 2 reste une zone 2, une allure seuil reste une allure seuil. Dépasser la consigne ne signifie pas mieux s’entraîner.",
+      "En HYROX, la performance est globale : courir très vite pour perdre ensuite de longues minutes sur les Wall Balls n’est pas une stratégie efficace. Répartissez votre effort.",
+      "La fatigue n’est pas à elle seule un indicateur de progression. Respectez la technique, adaptez-vous à votre forme et privilégiez la régularité."
     ],
-    regles: [
-      "Un jour de récup minimum. Une douleur ? Stop."
-    ],
-    bonObjectif: "Progresser à ton niveau. La régularité avant l’intensité."
+    devise: "La performance se construit. Elle ne se précipite pas."
   }
 };

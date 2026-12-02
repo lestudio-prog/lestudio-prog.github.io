@@ -300,7 +300,7 @@
     put('hyrox', t_1, { type: 'Conditioning', horaire: '12h30', titre: 'Engine EMOM',
       sections: [{ type: 'metcon', titre: '', format: "EMOM 24'", contenu: "Min 1 : 15 cal rameur\nMin 2 : 12 wall balls\nMin 3 : 40 m sandbag lunges\nMin 4 : repos",
         niveaux: { n1: '10 cal · 8 wall balls 4 kg', n2: '15 cal · 12 wall balls 6 / 4 kg', n3: '18 cal · 15 wall balls 9 / 6 kg' } }] });
-    put('hyrox', t1, { type: 'Running Specific', horaire: '9h00', titre: 'Run + stations',
+    put('hyrox', t1, { type: 'Compromised Running', horaire: '9h00', titre: 'Run + stations',
       sections: [
         { type: 'endurance', titre: 'Compromised running', format: '4 tours', contenu: '- 800 m run allure HYROX\n- 15 burpees broad jump\n- 100 m farmer carry\nRécup 2\'',
           niveaux: { n1: '400 m · 8 BBJ', n2: '800 m · 15 BBJ', n3: '1 km · 20 BBJ' } }
@@ -319,7 +319,7 @@
       ] });
     put('athx', t1, { type: '', horaire: '10h00', titre: 'Endurance zone',
       sections: [{ type: 'endurance', titre: 'Rameur + run', format: "EMOM 20'", contenu: 'Min impaires : 15 cal rameur\nMin paires : 200 m run' }] });
-    data['notes|hyrox|' + ws] = { texte: 'Bloc Develop, semaine Volume : on garde la technique propre sur les BBJ même quand ça pique. Pensez à noter votre temps sur le Shotout de ce soir 💪' };
+    data['notes|hyrox|' + ws] = { texte: 'Semaine Volume : on garde la technique propre sur les BBJ même quand ça pique. Pensez à noter votre temps sur le Shotout de ce soir 💪' };
     data['notes|athx|' + ws] = { texte: 'Focus technique sur le squat cette semaine.' };
     return { v: 2, config: { pin_adherents: '1234', pin_coach: '0000', cycle_hyrox: iso(addDays(mondayOf(now), -35)) }, data: data };
   }
@@ -386,17 +386,19 @@
     if (diff < 0) return { avant: true, debut: mondayISO(debut) };
     const n = (diff % 12) + 1;
     const bloc = HY.blocs.find(b => n >= b.debut && n <= b.fin) || HY.blocs[0];
-    return { n: n, cycle: Math.floor(diff / 12) + 1, bloc: bloc, label: n === 12 ? 'Évaluer' : HY.semainesBloc[(n - 1) % 4], cle: HY.semainesCles[String(n)] || null };
+    const sem = ((n - 1) % 4) + 1;
+    return { n: n, w: sem, short: 'S' + sem + '/4', cycle: Math.floor(diff / 12) + 1, bloc: bloc, label: HY.semainesBloc[sem - 1], cle: HY.semainesCles[String(n)] || null };
   }
   function planActuel() {
     if (!HY || !S.profil) return null;
     const pr = HY.profils.find(p => p.id === S.profil.id);
     return pr ? { profil: pr, freq: S.profil.freq, plan: pr.plans[S.profil.freq] || null } : null;
   }
+  const ALIAS_TYPES = { 'Running Specific': 'Compromised Running' };
   function isReco(s, p) {
     if (!HY || p !== HY.programme || !s.type) return false;
     const pa = planActuel();
-    return !!(pa && pa.plan && pa.plan.types.indexOf(s.type) >= 0);
+    return !!(pa && pa.plan && pa.plan.types.indexOf(ALIAS_TYPES[s.type] || s.type) >= 0);
   }
   function setProfil(id, freq) {
     S.profil = { id: id, freq: freq || (S.profil && S.profil.freq) || '3' };
@@ -743,12 +745,12 @@
     const b = ci.bloc;
     return [
       h('div', { class: 'cycle-hero' },
-        h('div', { class: 'cycle-top' }, h('span', { class: 'eyebrow' }, 'Semaine ' + ci.n + ' / 12'), h('span', { class: 'cycle-num' }, 'S' + ci.n)),
+        h('div', { class: 'cycle-top' }, h('span', { class: 'eyebrow' }, ci.bloc.phase), h('span', { class: 'cycle-num' }, 'S' + ci.w, h('small', null, '/4'))),
         cycleBar(ci),
-        h('p', { class: 'cycle-phase' }, h('strong', null, b.phase), ' · ', ci.label)),
+        h('p', { class: 'cycle-phase' }, h('strong', null, 'Semaine ' + ci.w), ' · ', ci.label)),
       h('dl', { class: 'g-list' },
         h('dt', null, 'Skills'), h('dd', null, h('b', null, b.skills), h('br'), h('span', { class: 'muted' }, b.skillsTexte)),
-        ci.cle && [h('dt', null, ci.cle.titre), h('dd', null, ci.cle.texte)]),
+        ci.cle && ci.cle.texte && [h('dt', null, ci.cle.titre), h('dd', null, ci.cle.texte)]),
       h('button', { class: 'btn btn-ghost btn-block', type: 'button', onclick: () => setEcran('guide') }, icon('book'), 'Le guide')
     ];
   }
@@ -759,9 +761,9 @@
     const repere = ci.cle && ci.cle.coach ? ci.cle.coach : b.coach;
     return [
       h('div', { class: 'cycle-hero' },
-        h('div', { class: 'cycle-top' }, h('span', { class: 'eyebrow' }, 'Semaine ' + ci.n + ' sur 12'), h('span', { class: 'cycle-num' }, 'S' + ci.n, h('small', null, '/12'))),
+        h('div', { class: 'cycle-top' }, h('span', { class: 'eyebrow' }, ci.bloc.phase + ' · semaine ' + ci.n + ' du trimestre'), h('span', { class: 'cycle-num' }, 'S' + ci.w, h('small', null, '/4'))),
         cycleBar(ci),
-        h('p', { class: 'cycle-phase' }, h('strong', null, b.phase), ' · ', ci.label)),
+        h('p', { class: 'cycle-phase' }, h('strong', null, 'Semaine ' + ci.w), ' · ', ci.label)),
       h('dl', { class: 'g-list' },
         repere && [h('dt', null, 'Objectif collectif'), h('dd', null, repere.objectif), h('dt', null, 'Vigilance'), h('dd', null, repere.vigilance)],
         ci.cle && [h('dt', null, 'Bilan S' + ci.n), h('dd', null, ci.cle.bilan)],
@@ -807,8 +809,7 @@
 
   // ----- Bandeau du cycle -----
   function cycleBar(ci) {
-    return h('div', { class: 'cycle-bar', 'aria-hidden': 'true' }, HY.blocs.map(b =>
-      h('div', { class: 'cycle-grp' }, range(b.debut, b.fin).map(i => h('span', { class: 'cycle-cell' + (i < ci.n ? ' is-done' : '') + (i === ci.n ? ' is-now' : '') })))));
+    return h('div', { class: 'cycle-bar cycle-bar-4', 'aria-hidden': 'true' }, range(1, 4).map(i => h('span', { class: 'cycle-cell' + (i < ci.w ? ' is-done' : '') + (i === ci.w ? ' is-now' : '') })));
   }
 
   // ----- Vue adhérent -----
@@ -826,7 +827,7 @@
   function clientChips() {
     const chips = [];
     const ci = cycleInfo(S.programme, S.weekStart);
-    if (ci && !ci.avant) chips.push(ctxChip({ icon: icon('cycle'), content: [h('b', null, 'S' + ci.n + '/12'), ' ' + ci.bloc.phase + ' · ' + ci.label], go: () => openSheet('cycle') }));
+    if (ci && !ci.avant) chips.push(ctxChip({ icon: icon('cycle'), content: [h('b', null, ci.bloc.phase), ' · S' + ci.w + ' · ' + ci.label], go: () => openSheet('cycle') }));
     else if (ci && ci.avant) chips.push(ctxChip({ icon: icon('cycle'), content: 'Cycle : ' + shortDate(ci.debut), go: () => openSheet('cycle') }));
     const niv = NIVEAUX.find(n => n.id === S.niveau);
     const pa = HY && S.programme === HY.programme ? planActuel() : null;
@@ -976,34 +977,40 @@
       ]),
       HY && [
         gSection(HY.sousTitre, HY.titre, [
-          HY.intro && h('p', { class: 'g-text' }, HY.intro),
+          (HY.accueil || []).map(t => h('p', { class: 'g-text' }, t)),
           ci && !ci.avant && h('div', { class: 'g-now' },
-            h('p', null, h('span', { class: 'eyebrow' }, 'Cette semaine'), h('b', null, 'S' + ci.n + ' · ' + ci.bloc.phase + ' · ' + ci.label)),
-            cycleBar(ci)),
-          h('div', { class: 'g-blocs' }, HY.blocs.map(b => h('article', { class: 'g-bloc' + (ci && !ci.avant && ci.bloc === b ? ' is-now' : '') },
-            h('span', { class: 'g-level-num' }, 'S' + b.debut + '–' + b.fin),
-            h('h3', null, b.phase),
-            h('p', null, h('b', null, b.skills)),
-            b.skillsTexte && h('p', { class: 'muted' }, b.skillsTexte)))),
-          h('ol', { class: 'g-steps' }, HY.semainesBloc.map((s, i) => h('li', null, h('b', null, 'S' + (i + 1)), s))),
-          h('p', { class: 'hint' }, 'S4, S8 et S12 : semaines plus légères, avec un petit bilan.')
+            h('p', null, h('span', { class: 'eyebrow' }, 'Cette semaine'), h('b', null, ci.bloc.phase + ' · semaine ' + ci.w + ' · ' + ci.label)),
+            cycleBar(ci))
         ]),
-        gSection('Les séances', 'Les 5 formats', h('dl', { class: 'g-list' }, HY.typesSeance.map(t => [h('dt', null, t.nom), h('dd', null, t.texte)]))),
-        gSection('Ton plan', 'Ton profil', [
+        gSection('Ton profil', 'Identifier son profil', [
           h('div', { class: 'g-profiles' }, HY.profils.map(p => {
             const mine = !!(S.profil && S.profil.id === p.id);
             return h('button', { class: 'g-profile' + (mine ? ' is-mine' : ''), type: 'button', 'aria-pressed': String(mine), onclick: () => setProfil(p.id) },
-              h('b', null, p.nom), h('span', null, p.texte), mine && h('span', { class: 'g-pick' }, icon('check'), 'Mon profil'));
+              h('b', null, p.nom), h('span', null, p.texte), p.priorite && h('span', { class: 'g-prio' }, p.priorite), mine && h('span', { class: 'g-pick' }, icon('check'), 'Mon profil'));
           })),
-          S.profil && h('div', { class: 'seg-opts', role: 'radiogroup', 'aria-label': 'Séances par semaine' }, ['2', '3', '4'].map(f =>
-            h('button', { type: 'button', role: 'radio', 'aria-checked': String(S.profil.freq === f), onclick: () => setProfil(S.profil.id, f) }, (f === '4' ? '4+' : f) + ' / sem.'))),
-          pa && pa.plan
-            ? h('div', { class: 'plan-box' }, icon('star'), h('div', null, h('b', null, 'Pour toi'), h('p', null, pa.plan.texte), HY.noteProfils && h('small', null, HY.noteProfils)))
-            : h('p', { class: 'hint' }, 'Touche ton profil pour voir tes séances conseillées.')
+          HY.noteProfil && h('p', { class: 'hint' }, HY.noteProfil)
         ]),
-        gSection('Conseils', 'À retenir', [
-          h('ul', { class: 'g-bullets' }, (HY.conseils || []).concat(HY.regles || []).map(t => h('li', null, t))),
-          HY.bonObjectif && h('p', { class: 'g-serif' }, HY.bonObjectif)
+        gSection('Ta semaine', 'Construire sa semaine', [
+          S.profil ? h('div', { class: 'seg-opts', role: 'radiogroup', 'aria-label': 'Séances par semaine' }, ['2', '3', '4'].map(f =>
+            h('button', { type: 'button', role: 'radio', 'aria-checked': String(S.profil.freq === f), onclick: () => setProfil(S.profil.id, f) }, (f === '4' ? '4+' : f) + ' / sem.'))) : null,
+          pa && pa.plan
+            ? h('div', { class: 'plan-box' }, icon('star'), h('div', null, h('b', null, pa.profil.nom + ' · ' + (pa.freq === '4' ? '4 séances et +' : pa.freq + ' séances')), h('p', null, pa.plan.texte)))
+            : h('p', { class: 'hint' }, 'Choisis ton profil ci-dessus pour voir ta semaine type.'),
+          HY.conseilSemaine && h('p', { class: 'g-text' }, HY.conseilSemaine)
+        ]),
+        gSection('Les cours', 'Les quatre formats', h('dl', { class: 'g-list' }, HY.typesSeance.filter(t => !t.horsCours).map(t => [h('dt', null, t.nom, t.duree && h('small', { class: 'g-duree' }, t.duree)), h('dd', null, t.texte)]))),
+        HY.zone2 && gSection('Endurance', 'La zone 2', HY.zone2.map(t => h('p', { class: 'g-text' }, t))),
+        gSection('Le cycle', 'Cycles de 4 semaines', [
+          HY.cycleIntro && h('p', { class: 'g-text' }, HY.cycleIntro),
+          h('ol', { class: 'g-steps' }, HY.semainesBloc.map((s, i) => h('li', null, h('b', null, 'S' + (i + 1)), s))),
+          h('div', { class: 'g-blocs' }, HY.blocs.map(b => h('article', { class: 'g-bloc' + (ci && !ci.avant && ci.bloc === b ? ' is-now' : '') },
+            h('h3', null, b.phase),
+            h('p', null, h('b', null, b.skills)),
+            b.aConfirmer && h('p', { class: 'muted' }, 'À confirmer'))))
+        ]),
+        gSection('Notre état d’esprit', 'La culture de l’entraînement', [
+          (HY.culture || []).map(t => h('p', { class: 'g-text' }, t)),
+          HY.devise && h('p', { class: 'g-serif' }, HY.devise)
         ])
       ]);
   }
@@ -1025,7 +1032,7 @@
     const chips = [];
     if (HY && S.programme === HY.programme) {
       const ci = cycleInfo(S.programme, S.weekStart);
-      if (ci && !ci.avant) chips.push(ctxChip({ icon: icon('target'), content: [h('b', null, 'S' + ci.n + '/12'), ' ' + ci.bloc.phase + ' · ' + ci.label], go: () => openSheet('frame') }));
+      if (ci && !ci.avant) chips.push(ctxChip({ icon: icon('target'), content: [h('b', null, ci.bloc.phase), ' · S' + ci.w + ' · ' + ci.label], go: () => openSheet('frame') }));
       else if (ci && ci.avant) chips.push(ctxChip({ icon: icon('cycle'), content: 'Cycle : ' + shortDate(ci.debut), go: () => openSettings() }));
       else chips.push(ctxChip({ icon: icon('cycle'), content: 'Régler le cycle', cta: true, go: () => openSettings() }));
     }
