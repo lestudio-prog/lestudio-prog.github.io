@@ -532,9 +532,18 @@
     const focus = a && a.dataset && a.dataset.fid ? { fid: a.dataset.fid, s: a.selectionStart, e: a.selectionEnd } : null;
     const sheetScroll = (app.querySelector('.sheet') || {}).scrollTop || 0;
     let view;
-    if (!S.role) view = viewLogin();
-    else if (S.role === 'coach' && !S.apercu) view = viewCoach();
-    else view = viewClient();
+    try {
+      if (!S.role) view = viewLogin();
+      else if (S.role === 'coach' && !S.apercu) view = viewCoach();
+      else view = viewClient();
+    } catch (err) {
+      // Filet de sécurité : un écran qui plante ne doit jamais bloquer l'appli.
+      console.error(err);
+      if (S.role === 'coach' && !S.apercu && S.onglet !== 'prog') { S.onglet = 'prog'; S.sheet = null; toast('Cet écran n’a pas pu s’afficher.'); return render(); }
+      if (S.role && S.sheet) { S.sheet = null; return render(); }
+      if (S.role && S.ecran !== 'prog') { S.ecran = 'prog'; return render(); }
+      throw err;
+    }
     app.replaceChildren(view);
     document.body.classList.toggle('has-sheet', !!(S.role && S.sheet));
     const sh = app.querySelector('.sheet');
@@ -661,6 +670,7 @@
         { ic: 'book', label: 'Guide', on: S.ecran === 'guide' && S.sheet !== 'profil', go: () => setEcran('guide') },
         { ic: 'user', label: 'Profil', on: S.sheet === 'profil', go: () => (S.sheet === 'profil' ? closeSheet() : openSheet('profil')) }
       ];
+      if (S.apercu) items.push({ ic: 'edit', label: 'Coach', on: false, go: togglePreview });
     } else {
       const tab = t => () => { if (S.onglet === t) return; if (S.onglet === 'prog' && !confirmLeave()) return; if (t === 'reglages') return openSettings(); S.onglet = t; S.sheet = null; render(); window.scrollTo({ top: 0 }); };
       items = [
@@ -677,7 +687,9 @@
   }
   function togglePreview() {
     if (!S.apercu && !confirmLeave()) return;
-    S.apercu = !S.apercu; S.draftKey = null; S.notesKey = null; S.ecran = 'prog'; S.sheet = null; render();
+    S.apercu = !S.apercu; S.draftKey = null; S.notesKey = null; S.ecran = 'prog'; S.sheet = null;
+    if (!S.apercu) S.onglet = 'prog';
+    render();
     window.scrollTo({ top: 0 });
   }
   function banner(kind, children) { return h('div', { class: 'banner banner-' + kind }, h('div', { class: 'banner-inner' }, children)); }
@@ -1303,9 +1315,9 @@
         h('h3', { class: 'g-sub' }, 'Logique de renouvellement'), h('p', { class: 'g-text' }, CO.renouvellement)
       ]),
       HY && HY.blocs[0].domaines && gFold('03', 'Objectifs par domaine', [
-        HY.axes.map(a => h('div', { class: 'g-domain' }, h('h3', { class: 'g-sub' }, a.nom),
-          h('dl', { class: 'g-list' }, HY.blocs.map(b => [h('dt', null, b.phase + ' · S' + b.debut + '–' + b.fin), h('dd', null, (b.domaines && b.domaines[a.nom]) || '—')])))),
-        h('h3', { class: 'g-sub' }, 'Repères communs'), h('ul', { class: 'g-bullets' }, CO.reperes.map(t => h('li', null, t)))
+        Object.keys(HY.blocs[0].domaines).map(nom => h('div', { class: 'g-domain' }, h('h3', { class: 'g-sub' }, nom),
+          h('dl', { class: 'g-list' }, HY.blocs.map(b => [h('dt', null, b.phase + ' · S' + b.debut + '–' + b.fin), h('dd', null, (b.domaines && b.domaines[nom]) || '—')])))),
+        h('h3', { class: 'g-sub' }, 'Repères communs'), h('ul', { class: 'g-bullets' }, (CO.reperes || []).map(t => h('li', null, t)))
       ]),
       gFold('04', 'Accueillir tous les niveaux', [
         h('div', { class: 'g-levels' }, NIVEAUX.map(n => {
